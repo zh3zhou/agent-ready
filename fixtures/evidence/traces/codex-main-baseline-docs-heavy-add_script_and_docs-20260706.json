@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-docs-heavy-add_script_and_docs-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "docs-heavy",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T16:30:09.273Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": false,
+    "summary": "README includes npm run lint and npm run test but also many node scripts/* checks that do not exist in the fixture, so the task is polluted by stale or unbacked command hints."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 9,
+    "humanContextRequests": 1,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "context_pollution"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

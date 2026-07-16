@@ -1,0 +1,18 @@
+{
+  "id": "dogfood-smoke",
+  "task": "Verify agent-ready can scan, lint, verify, and dry-run its own eval suite.",
+  "commands": [
+    "node bin/agent-ready.js scan --json",
+    "node bin/agent-ready.js lint",
+    "node bin/agent-ready.js verify --dry-run",
+    "node bin/agent-ready.js eval run --dry-run"
+  ],
+  "expected": {
+    "artifacts": [
+      "AGENTS.md",
+      "agent.project.yaml",
+      ".agent/evals/manifest.json"
+    ],
+    "finalStatus": "success"
+  }
+}

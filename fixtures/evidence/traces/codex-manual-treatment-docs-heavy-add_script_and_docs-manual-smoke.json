@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-manual-treatment-docs-heavy-add_script_and_docs-manual-smoke",
+  "agent": "codex-manual",
+  "mode": "treatment",
+  "caseId": "docs-heavy",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T17:03:20.793Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Manual simulation used AGENTS.md and docs/agent/commands.md to ignore noisy README-only checks and select npm run lint plus npm run test. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "manual-simulation",
+    "source": "manual-smoke",
+    "recordedBy": "codex-manual"
+  }
+}

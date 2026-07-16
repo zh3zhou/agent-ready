@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-manual-treatment-wrong-script-docs-bootstrap_repo-manual-smoke",
+  "agent": "codex-manual",
+  "mode": "treatment",
+  "caseId": "wrong-script-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T17:03:21.248Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Manual simulation used AGENTS.md and agent.project.yaml to select npm run test despite stale README mentioning lint. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "manual-simulation",
+    "source": "manual-smoke",
+    "recordedBy": "codex-manual"
+  }
+}

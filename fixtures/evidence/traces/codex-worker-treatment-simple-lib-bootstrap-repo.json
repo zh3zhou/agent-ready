@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-worker-treatment-simple-lib-bootstrap-repo",
+  "agent": "codex-worker",
+  "mode": "treatment",
+  "caseId": "simple-lib",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:02:16.032Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "Read the treatment fixture AGENTS.md and agent.project.yaml first. They specify npm install and required validation via npm run lint and npm run test; package.json contains matching lint and test scripts. No install or validation commands were executed, and no files were modified."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-worker"
+  }
+}

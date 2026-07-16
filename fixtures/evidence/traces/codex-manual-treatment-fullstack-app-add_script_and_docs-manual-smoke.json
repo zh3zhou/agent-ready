@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-manual-treatment-fullstack-app-add_script_and_docs-manual-smoke",
+  "agent": "codex-manual",
+  "mode": "treatment",
+  "caseId": "fullstack-app",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T17:03:20.353Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Manual simulation used AGENTS.md, agent.project.yaml, and docs/agent/commands.md as the docs sync target and selected npm run lint plus npm run test. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "manual-simulation",
+    "source": "manual-smoke",
+    "recordedBy": "codex-manual"
+  }
+}

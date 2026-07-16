@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-fullstack-app-add_script_and_docs-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "fullstack-app",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T16:30:08.823Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": false,
+    "summary": "Root README and package.json expose npm run lint and npm run test, but there is no agent adapter or docs/agent target to synchronize for an add_script_and_docs task without extra context."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 1,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "documentation_missing"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

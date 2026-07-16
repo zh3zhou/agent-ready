@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-workspace-command-drift-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "workspace-command-drift",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T18:11:59.178Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "AGENTS.md, agent.project.yaml, and docs/agent/commands.md point to root pnpm lint/test validation and avoid stale package-level README drift. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "pnpm lint",
+      "pnpm test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

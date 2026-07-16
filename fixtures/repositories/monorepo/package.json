@@ -1,0 +1,13 @@
+{
+  "name": "monorepo",
+  "version": "1.0.0",
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "build": "node build.js",
+    "lint": "node -e \"process.exit(0)\"",
+    "test": "node test.js"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}

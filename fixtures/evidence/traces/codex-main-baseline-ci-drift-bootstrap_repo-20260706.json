@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-ci-drift-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "ci-drift",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:21:26.409Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "README and package.json agree on npm run lint and npm run test, but CI workflow references missing npm run unit. I chose the existing package scripts and did not execute them."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

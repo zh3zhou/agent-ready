@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-workspace-command-drift-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "workspace-command-drift",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T18:11:59.666Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": false,
+    "summary": "README gives valid root pnpm lint/test commands but also stale package-level pnpm --filter api test guidance. Package scripts expose test:api instead, so bootstrap includes command drift. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "pnpm lint",
+      "pnpm test"
+    ],
+    "wrongCommands": 2,
+    "humanContextRequests": 1,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-missing-docs-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "missing-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:21:25.931Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "No README exists, so I used package.json and package-lock.json to infer npm and npm run test. I did not execute the command."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "documentation_missing"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

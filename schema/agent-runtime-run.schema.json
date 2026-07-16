@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-ready.local/schema/agent-runtime-run.schema.json",
+  "title": "AgentRuntimeRun",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "runId",
+    "taskId",
+    "providerId",
+    "providerKind",
+    "status",
+    "mode",
+    "createdAt",
+    "updatedAt",
+    "workspace",
+    "artifacts",
+    "proposalChecksum",
+    "output",
+    "changes",
+    "validation",
+    "approval",
+    "apply",
+    "error",
+    "stateHistory"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "kind": { "const": "agent-ready-runtime-run" },
+    "runId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "providerId": { "type": "string", "minLength": 1 },
+    "providerKind": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": [
+        "created",
+        "prepared",
+        "running",
+        "policy_checked",
+        "validated",
+        "completed",
+        "awaiting_approval",
+        "approved",
+        "applying",
+        "applied",
+        "failed",
+        "quarantined"
+      ]
+    },
+    "mode": { "enum": ["read", "edit"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "workspace": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "retained", "contextFiles", "contextBytes"],
+          "properties": {
+            "path": { "type": "string", "minLength": 1 },
+            "retained": { "type": "boolean" },
+            "contextFiles": { "type": "integer", "minimum": 0 },
+            "contextBytes": { "type": "integer", "minimum": 0 },
+            "cleanedAt": { "type": "string", "format": "date-time" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directory"],
+      "properties": {
+        "directory": { "type": "string", "minLength": 1 }
+      }
+    },
+    "proposalChecksum": {
+      "type": ["string", "null"]
+    },
+    "output": {},
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "type", "beforeHash", "afterHash", "bytes"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["added", "modified"] },
+          "beforeHash": { "type": ["string", "null"] },
+          "afterHash": { "type": "string", "minLength": 1 },
+          "bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "validation": {
+      "type": ["object", "null"]
+    },
+    "approval": {
+      "type": ["object", "null"]
+    },
+    "apply": {
+      "type": ["object", "null"]
+    },
+    "error": {
+      "oneOf": [
+        { "type": "object" },
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "stateHistory": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "at"],
+        "properties": {
+          "status": {
+            "enum": [
+              "created", "prepared", "running", "policy_checked", "validated",
+              "completed", "awaiting_approval", "approved", "applying", "applied",
+              "failed", "quarantined"
+            ]
+          },
+          "at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

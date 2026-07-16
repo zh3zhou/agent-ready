@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "golden-trace",
+  "id": "failure-ci-drift-treatment",
+  "caseId": "ci-drift",
+  "mode": "deterministic-dry-run",
+  "purpose": "Intentional failure example showing that agent-ready should not hide command drift.",
+  "inputState": {
+    "fixture": "fixtures/repositories/ci-drift",
+    "task": "bootstrap_repo",
+    "knownProblem": ".github/workflows/ci.yml calls npm run unit, but package.json has no unit script."
+  },
+  "expectedSignals": {
+    "baselineSuccess": false,
+    "treatmentSuccess": false,
+    "failureTaxonomyIncludes": [
+      "command_drift"
+    ],
+    "lintErrorsAfterTreatment": 1
+  },
+  "observedExample": {
+    "baselineReadiness": 46,
+    "treatmentReadiness": 79,
+    "taxonomyAfterTreatment": [
+      "command_drift"
+    ]
+  }
+}

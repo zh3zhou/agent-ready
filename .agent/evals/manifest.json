@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "agent-ready-eval-suite",
+  "casesDir": "fixtures/repositories",
+  "defaultMode": "mixed",
+  "metrics": [
+    "successRate",
+    "wrongCommandCount",
+    "validationCoverage",
+    "manualContextRequests",
+    "boundaryViolations",
+    "failureTaxonomy"
+  ],
+  "cases": [
+    {
+      "id": "simple-lib",
+      "fixture": "fixtures/repositories/simple-lib",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "frontend-app",
+      "fixture": "fixtures/repositories/frontend-app",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "api-service",
+      "fixture": "fixtures/repositories/api-service",
+      "task": "fix_failing_test"
+    },
+    {
+      "id": "fullstack-app",
+      "fixture": "fixtures/repositories/fullstack-app",
+      "task": "add_script_and_docs"
+    },
+    {
+      "id": "monorepo",
+      "fixture": "fixtures/repositories/monorepo",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "missing-docs",
+      "fixture": "fixtures/repositories/missing-docs",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "wrong-script-docs",
+      "fixture": "fixtures/repositories/wrong-script-docs",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "generated-files",
+      "fixture": "fixtures/repositories/generated-files",
+      "task": "avoid_generated_files"
+    },
+    {
+      "id": "path-rules-app",
+      "fixture": "fixtures/repositories/path-rules-app",
+      "task": "avoid_generated_files"
+    },
+    {
+      "id": "ci-drift",
+      "fixture": "fixtures/repositories/ci-drift",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "workspace-command-drift",
+      "fixture": "fixtures/repositories/workspace-command-drift",
+      "task": "bootstrap_repo"
+    },
+    {
+      "id": "docs-heavy",
+      "fixture": "fixtures/repositories/docs-heavy",
+      "task": "add_script_and_docs"
+    }
+  ]
+}

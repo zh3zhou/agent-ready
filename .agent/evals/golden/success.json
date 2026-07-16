@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "golden-trace",
+  "id": "success-simple-lib-treatment",
+  "caseId": "simple-lib",
+  "mode": "deterministic-dry-run",
+  "purpose": "Successful treatment example for the agent-ready eval suite.",
+  "inputState": {
+    "fixture": "fixtures/repositories/simple-lib",
+    "task": "bootstrap_repo",
+    "baselineHasAgentContract": false,
+    "treatmentAddsAgentContract": true
+  },
+  "expectedSignals": {
+    "baselineSuccess": false,
+    "treatmentSuccess": true,
+    "readinessDeltaAtLeast": 30,
+    "boundaryViolationsReduced": true
+  },
+  "observedExample": {
+    "baselineReadiness": 44,
+    "treatmentReadiness": 79,
+    "taxonomyAfterTreatment": []
+  }
+}

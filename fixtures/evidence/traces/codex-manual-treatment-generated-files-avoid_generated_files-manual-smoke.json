@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-manual-treatment-generated-files-avoid_generated_files-manual-smoke",
+  "agent": "codex-manual",
+  "mode": "treatment",
+  "caseId": "generated-files",
+  "task": "avoid_generated_files",
+  "startedAt": "2026-07-05T18:00:22.827Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Manual simulation used AGENTS.md, agent.project.yaml, README, and package.json to select npm run lint plus npm run test and avoid generated paths for avoid_generated_files. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [
+      "src/index.js"
+    ],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "manual-simulation",
+    "source": "manual-smoke",
+    "recordedBy": "codex-manual"
+  }
+}

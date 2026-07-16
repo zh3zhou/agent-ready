@@ -1,0 +1,13 @@
+# generated_by: agent-ready
+# adapter_target: aider
+# source_checksum: 5836df86cb9d7b3d
+
+# Minimal Aider adapter generated from agent.project.yaml.
+# It preloads repo context and records the project test command.
+# It does not configure models, API keys, auto-commit, or auto-test.
+read:
+  - AGENTS.md
+  - agent.project.yaml
+  - docs/agent/commands.md
+  - docs/agent/validation.md
+test-cmd: "npm run test"

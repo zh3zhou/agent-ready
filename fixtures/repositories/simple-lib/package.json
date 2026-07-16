@@ -1,0 +1,12 @@
+{
+  "name": "simple-lib",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node test.js",
+    "lint": "node -e \"process.exit(0)\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

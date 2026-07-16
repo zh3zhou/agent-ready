@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-monorepo-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "monorepo",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:30:07.696Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "AGENTS.md and agent.project.yaml confirm pnpm workspace commands and boundary rules; docs/agent/commands.md lists pnpm lint and pnpm test. No commands were executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "pnpm lint",
+      "pnpm test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

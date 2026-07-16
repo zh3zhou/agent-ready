@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-docs-heavy-add_script_and_docs-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "docs-heavy",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T16:30:08.374Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "AGENTS.md and docs/agent/commands.md reduce the noisy README to npm run lint and npm run test as required validation, with a clear docs/agent sync target. No commands were executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

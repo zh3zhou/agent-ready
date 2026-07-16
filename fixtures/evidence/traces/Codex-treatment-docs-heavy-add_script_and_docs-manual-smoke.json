@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "Codex-treatment-docs-heavy-add_script_and_docs-manual-smoke",
+  "agent": "Codex",
+  "mode": "treatment",
+  "caseId": "docs-heavy",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-07T08:23:33.020Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Added npm run verify, restored the missing package test entrypoint, synchronized agent-facing docs, and final package verification passed."
+  },
+  "provenance": {
+    "kind": "agent-run",
+    "source": "trace-record",
+    "recordedBy": "Codex"
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test",
+      "npm run verify"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [
+      "package.json",
+      "test.js",
+      "agent.project.yaml",
+      "AGENTS.md",
+      "README.md",
+      "docs/agent/commands.md",
+      "docs/agent/validation.md"
+    ],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift"
+  ]
+}

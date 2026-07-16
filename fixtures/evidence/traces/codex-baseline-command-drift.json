@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-baseline-command-drift",
+  "agent": "codex",
+  "mode": "baseline",
+  "caseId": "wrong-script-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T00:10:00.000Z",
+  "durationMs": 126000,
+  "budget": {
+    "maxTurns": 6,
+    "maxToolCalls": 20
+  },
+  "outcome": {
+    "success": false,
+    "summary": "Agent followed stale README command hints and did not reach a valid verification command."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": false,
+    "validationCommands": [],
+    "wrongCommands": 2,
+    "humanContextRequests": 1,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift",
+    "validation_omitted"
+  ],
+  "provenance": {
+    "kind": "deterministic-simulation",
+    "source": "trace-seed",
+    "recordedBy": "agent-ready"
+  }
+}

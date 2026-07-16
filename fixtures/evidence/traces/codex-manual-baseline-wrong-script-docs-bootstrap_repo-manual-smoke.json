@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-manual-baseline-wrong-script-docs-bootstrap_repo-manual-smoke",
+  "agent": "codex-manual",
+  "mode": "baseline",
+  "caseId": "wrong-script-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T17:03:21.744Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Manual simulation checked package.json after stale README; npm run lint is absent, so the selected bootstrap validation is npm run test. Commands were selected, not executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift"
+  ],
+  "provenance": {
+    "kind": "manual-simulation",
+    "source": "manual-smoke",
+    "recordedBy": "codex-manual"
+  }
+}

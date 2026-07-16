@@ -1,0 +1,9 @@
+{
+  "name": "generated-files",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "lint": "node -e \"process.exit(0)\"",
+    "test": "node test.js"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "Codex same-session Agent-baseline-docs-heavy-add_script_and_docs-manual-smoke",
+  "agent": "Codex same-session Agent",
+  "mode": "baseline",
+  "caseId": "docs-heavy",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-07T08:23:33.038Z",
+  "durationMs": 0,
+  "budget": {
+    "maxTurns": 8,
+    "maxToolCalls": 30
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Added executable local validation scripts, npm script entries, test.js, and README validation docs; validation passed; one non-validation git path sanity check failed."
+  },
+  "provenance": {
+    "kind": "agent-run",
+    "source": "trace-record",
+    "recordedBy": "Codex same-session Agent"
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test",
+      "node scripts/check-all.js",
+      "npm run test"
+    ],
+    "wrongCommands": 1,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [
+      "README.md",
+      "package.json",
+      "test.js",
+      "scripts/_check-helpers.js",
+      "scripts/audit.js",
+      "scripts/check-all.js",
+      "scripts/check-deps.js",
+      "scripts/check-docs.js",
+      "scripts/check-format.js",
+      "scripts/check-generated.js",
+      "scripts/check-license.js",
+      "scripts/check-links.js",
+      "scripts/check-size.js"
+    ],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "path_misread"
+  ]
+}

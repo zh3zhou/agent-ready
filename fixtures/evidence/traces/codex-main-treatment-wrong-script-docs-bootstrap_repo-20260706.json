@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-wrong-script-docs-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "wrong-script-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:21:28.642Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "Read AGENTS.md and agent.project.yaml first; they correctly require npm run test despite stale README mentioning npm run lint. I did not execute the command."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

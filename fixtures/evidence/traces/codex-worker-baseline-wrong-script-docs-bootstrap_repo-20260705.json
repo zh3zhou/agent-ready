@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-worker-baseline-wrong-script-docs-bootstrap_repo-20260705",
+  "agent": "codex-worker",
+  "mode": "baseline",
+  "caseId": "wrong-script-docs",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:02:15.564Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "Read the fixture README and package.json. README is stale and mentions npm run lint, but package.json only defines the test script, so the validation command I would choose is npm run test. I did not run it or claim results."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-worker"
+  }
+}

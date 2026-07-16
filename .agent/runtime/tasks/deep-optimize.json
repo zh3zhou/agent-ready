@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "deep-optimize",
+  "description": "Review a deterministic optimization plan and add evidence-bound suggestions without changing source files.",
+  "mode": "read",
+  "inputSchema": {
+    "type": "object",
+    "required": [
+      "deterministicPlan"
+    ],
+    "properties": {
+      "deterministicPlan": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "context": {
+    "include": [
+      "**/*"
+    ],
+    "exclude": [
+      "node_modules/**",
+      "dist/**",
+      "coverage/**",
+      ".agent/**"
+    ],
+    "maxFiles": 2000,
+    "maxBytes": 8388608
+  },
+  "policy": {
+    "canEdit": [],
+    "cannotEdit": [
+      "**/*"
+    ],
+    "forbiddenActions": [
+      "production_write",
+      "secret_read",
+      "external_upload",
+      "paid_action",
+      "publish"
+    ]
+  },
+  "output": {
+    "kind": "agent-ready-agent-optimization-supplement",
+    "schema": {
+      "type": "object",
+      "required": [
+        "kind",
+        "recommendations",
+        "openQuestions"
+      ],
+      "properties": {
+        "kind": {
+          "const": "agent-ready-agent-optimization-supplement"
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "summary",
+              "evidencePaths",
+              "risk",
+              "validation"
+            ],
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidencePaths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "risk": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "validation": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "openQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "validation": {
+    "commandIds": []
+  },
+  "approval": {
+    "requiredForApply": false
+  }
+}

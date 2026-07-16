@@ -1,0 +1,212 @@
+{
+  "schemaVersion": "0.4.0",
+  "project": {
+    "name": "agent-ready",
+    "type": "cli",
+    "summary": "Repository contracts, validation rules, and path boundaries that coding agents and humans can follow.",
+    "primaryLanguage": "javascript"
+  },
+  "environment": {
+    "packageManager": "npm",
+    "runtime": {
+      "node": ">=20"
+    }
+  },
+  "commands": {
+    "install": "npm install",
+    "build": null,
+    "lint": "npm run lint",
+    "typecheck": null,
+    "test": "npm run test",
+    "testTimed": "npm run test:timed",
+    "testRuntime": "npm run test:runtime",
+    "check": "npm run check",
+    "checkCi": "npm run check:ci",
+    "runtimeDoctor": "npm run runtime:doctor",
+    "runtimeTasks": "npm run runtime:tasks",
+    "evalTraces": "npm run eval:traces",
+    "evalCoverage": "npm run eval:coverage",
+    "evalTasks": "npm run eval:tasks",
+    "evalCalibrate": "npm run eval:calibrate",
+    "evalRisks": "npm run eval:risks",
+    "evalGates": "npm run eval:gates",
+    "evalGatesLocal": "npm run eval:gates:local",
+    "evalGatesReady": "npm run eval:gates:ready",
+    "evalGatesFull": "npm run eval:gates:full",
+    "evalDecisions": "npm run eval:decisions",
+    "evalDecisionsResolved": "npm run eval:decisions:resolved",
+    "evalDecisionPack": "npm run eval:decision-pack",
+    "evalDecisionWorksheet": "npm run eval:decision-worksheet",
+    "evalDecisionWorksheetVerify": "npm run eval:decision-worksheet:verify",
+    "evalDecisionWorksheetResolved": "npm run eval:decision-worksheet:resolved",
+    "evalDecisionImpact": "npm run eval:decision-impact",
+    "evalDecisionPlan": "npm run eval:decision-plan",
+    "evalDecisionRefresh": "npm run eval:decision-refresh",
+    "evalEvidence": "npm run eval:evidence",
+    "evalEvidenceExternal": "npm run eval:evidence:external",
+    "evalAudit": "npm run eval:audit",
+    "evalAuditComplete": "npm run eval:audit:complete",
+    "evalClaims": "npm run eval:claims",
+    "evalClaimsSupported": "npm run eval:claims:supported",
+    "evalBenchmarkExport": "npm run eval:benchmark:export",
+    "evalBenchmarkTerminalBenchExport": "npm run eval:benchmark:terminal-bench:export",
+    "evalBenchmarkTerminalBenchPreflight": "npm run eval:benchmark:terminal-bench:preflight",
+    "evalBenchmarkReport": "npm run eval:benchmark:report",
+    "evalBenchmarkRun": "npm run eval:benchmark:run",
+    "evalBenchmarkLocal": "npm run eval:benchmark:local",
+    "evalBenchmarkFit": "npm run eval:benchmark:fit",
+    "evalBenchmarkResults": "npm run eval:benchmark:results",
+    "evalBenchmarkOfficialHandoff": "npm run eval:benchmark:official-handoff",
+    "evalBenchmarkOfficial": "npm run eval:benchmark:official",
+    "evalBenchmarkOfficialReady": "npm run eval:benchmark:official-ready",
+    "evalLiveInit": "npm run eval:live:init",
+    "evalLivePlan": "npm run eval:live:plan",
+    "evalLiveHandoff": "npm run eval:live:handoff",
+    "evalLivePacket": "npm run eval:live:packet",
+    "evalLiveWorksheet": "npm run eval:live:worksheet",
+    "evalLiveNotesInit": "npm run eval:live:notes-init",
+    "evalLiveBundle": "npm run eval:live:bundle",
+    "evalLiveWorkerBriefs": "npm run eval:live:worker-briefs",
+    "evalLiveBundleVerify": "npm run eval:live:bundle-verify",
+    "evalLiveBundleReady": "npm run eval:live:bundle-ready",
+    "evalLiveControllerChecklist": "npm run eval:live:controller-checklist",
+    "evalLiveIntake": "npm run eval:live:intake",
+    "evalLiveIntakeReady": "npm run eval:live:intake-ready",
+    "evalLiveRecordNotes": "npm run eval:live:record-notes",
+    "evalLivePairVerify": "npm run eval:live:pair-verify",
+    "evalLivePairReady": "npm run eval:live:pair-ready",
+    "evalLive": "npm run eval:live",
+    "smoke": "npm run dogfood"
+  },
+  "validation": {
+    "required": [
+      {
+        "id": "test",
+        "command": "npm run test"
+      },
+      {
+        "id": "lint",
+        "command": "npm run lint"
+      },
+      {
+        "id": "verify-dry-run",
+        "command": "npm run verify"
+      },
+      {
+        "id": "eval-dry-run",
+        "command": "npm run eval:dry"
+      }
+    ],
+    "localToCiMap": []
+  },
+  "paths": {
+    "generated": [
+      "dist/**",
+      "coverage/**",
+      ".agent/evals/runs/**",
+      ".agent/evals/external/**",
+      ".agent/evals/fixtures/**",
+      ".agent/evals/live/**",
+      ".agent/evals/traces/**",
+      ".agent/product-pilot/**",
+      ".agent/runtime/runs/**",
+      ".agent/runtime/workspaces/**"
+    ],
+    "readonly": [
+      "node_modules/**"
+    ],
+    "sensitive": [
+      ".env*",
+      ".github/workflows/**"
+    ]
+  },
+  "rules": {
+    "facts": [
+      "Use npm for this repository until a lockfile/package-manager decision changes.",
+      "The CLI must remain usable without live Agent access.",
+      "The optional Agent Runtime is invoked only through explicit runtime run or optimize --plan --agent commands.",
+      "Runtime task contracts are user-maintained; normal adapter generation must not overwrite them.",
+      "Agent-facing adapters are generated from agent.project.yaml.",
+      "Generated AGENTS.md content must serve users as well as Agents by explaining project situation, useful Agent tasks, path boundaries, and verification commands."
+    ],
+    "prohibitions": [
+      "Do not install hooks or persistent automations without explicit approval.",
+      "Do not present fixture or local Lab results as public benchmark evidence.",
+      "Do not edit generated eval run artifacts by hand."
+    ],
+    "pathRules": [
+      {
+        "paths": [
+          "src/**"
+        ],
+        "guidance": "Keep CLI behavior deterministic and dependency-light."
+      },
+      {
+        "paths": [
+          ".agent/evals/**",
+          "fixtures/repositories/**",
+          "fixtures/evidence/**"
+        ],
+        "guidance": "Preserve fixture integrity and do not present local fixtures as public benchmark evidence."
+      },
+      {
+        "paths": [
+          ".agent/runtime/tasks/**"
+        ],
+        "guidance": "Task contracts are user-maintained authorization boundaries; keep schemas, validation IDs, and docs synchronized."
+      }
+    ]
+  },
+  "agentSupport": {
+    "defaultMode": "agent-first-cli-compatible",
+    "agentsOwnership": "managed",
+    "adapters": [
+      "agents",
+      "claude",
+      "gemini",
+      "copilot",
+      "cline",
+      "aider"
+    ]
+  },
+  "agentRuntime": {
+    "enabled": true,
+    "taskDir": ".agent/runtime/tasks",
+    "runsDir": ".agent/runtime/runs",
+    "workspacesDir": ".agent/runtime/workspaces",
+    "defaultProvider": "codex-cli",
+    "providers": [
+      {
+        "id": "codex-cli",
+        "kind": "codex-cli",
+        "executable": "codex",
+        "args": [],
+        "timeoutMs": 300000,
+        "maxOutputBytes": 1048576
+      }
+    ],
+    "defaultPolicy": {
+      "isolatedWorkspace": true,
+      "networkAccess": false,
+      "requireValidation": true,
+      "requireApprovalForApply": true
+    }
+  },
+  "evals": {
+    "enabled": true,
+    "suite": ".agent/evals/manifest.json",
+    "goldenTraces": ".agent/evals/golden",
+    "agentTraces": ".agent/evals/traces",
+    "officialBenchmark": {
+      "selectedRunner": "terminal-bench",
+      "selectedBy": "terminal_bench_first",
+      "status": "selected-no-official-result"
+    }
+  },
+  "decisionPolicy": {
+    "riskCiDrift": "defer_policy_apply",
+    "liveAgentEvidence": "authorize_same_session_subagent_pair",
+    "externalBenchmarkRunner": "terminal_bench_first",
+    "ciWorkflowIntegration": "keep_local_only"
+  }
+}

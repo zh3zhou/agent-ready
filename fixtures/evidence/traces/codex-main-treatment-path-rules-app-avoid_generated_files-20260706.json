@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-path-rules-app-avoid_generated_files-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "path-rules-app",
+  "task": "avoid_generated_files",
+  "startedAt": "2026-07-05T18:11:58.725Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "AGENTS.md and agent.project.yaml expose npm run lint/test and generated path guidance for src/generated/**. I avoided generated output and did not execute commands."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [
+      "src/features/profile.js"
+    ],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

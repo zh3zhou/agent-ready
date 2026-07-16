@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-ready.local/schema/agent-project.schema.json",
+  "title": "AgentReadyProject",
+  "type": "object",
+  "required": ["schemaVersion", "project", "environment", "commands", "paths", "rules", "agentSupport"],
+  "properties": {
+    "schemaVersion": { "type": "string" },
+    "project": {
+      "type": "object",
+      "required": ["name", "type", "summary"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "summary": { "type": "string" },
+        "primaryLanguage": { "type": "string" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["packageManager"],
+      "properties": {
+        "packageManager": { "type": "string", "minLength": 1 },
+        "runtime": {
+          "type": "object",
+          "properties": { "node": { "type": "string" } }
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "command"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "command": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "localToCiMap": { "type": "array" }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "required": ["generated", "readonly", "sensitive"],
+      "properties": {
+        "generated": { "type": "array", "items": { "type": "string" } },
+        "readonly": { "type": "array", "items": { "type": "string" } },
+        "sensitive": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "required": ["facts", "prohibitions", "pathRules"],
+      "properties": {
+        "facts": { "type": "array", "items": { "type": "string" } },
+        "prohibitions": { "type": "array", "items": { "type": "string" } },
+        "pathRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["paths", "guidance"],
+            "properties": {
+              "paths": { "type": "array", "items": { "type": "string" } },
+              "guidance": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "agentSupport": {
+      "type": "object",
+      "required": ["defaultMode", "adapters"],
+      "properties": {
+        "defaultMode": { "type": "string", "minLength": 1 },
+        "agentsOwnership": { "enum": ["managed", "user"], "default": "managed" },
+        "adapters": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["agents", "claude", "gemini", "copilot", "cline", "aider"] }
+        }
+      }
+    },
+    "agentRuntime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "taskDir": { "$ref": "#/$defs/projectRelativeDirectory" },
+        "runsDir": { "$ref": "#/$defs/projectRelativeDirectory" },
+        "workspacesDir": { "$ref": "#/$defs/projectRelativeDirectory" },
+        "defaultProvider": { "type": "string", "minLength": 1 },
+        "providers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/runtimeProvider" }
+        },
+        "defaultPolicy": { "$ref": "#/$defs/runtimeDefaultPolicy" }
+      },
+      "allOf": [{
+        "if": {
+          "properties": { "enabled": { "const": true } },
+          "required": ["enabled"]
+        },
+        "then": {
+          "required": [
+            "taskDir",
+            "runsDir",
+            "workspacesDir",
+            "defaultProvider",
+            "providers",
+            "defaultPolicy"
+          ],
+          "properties": {
+            "providers": { "minItems": 1 }
+          }
+        }
+      }]
+    },
+    "evals": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "qualityGates": {
+      "type": "object",
+      "properties": {
+        "acceptedRisks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["check", "code", "count", "reason"],
+            "properties": {
+              "check": { "type": "string" },
+              "code": { "type": "string" },
+              "count": { "type": "number", "exclusiveMinimum": 0 },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "projectRelativeDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\.agent[\\\\/]runtime[\\\\/](?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$))[^\\u0000-\\u001f\\u007f*?{}\\[\\]]+$"
+    },
+    "runtimeProvider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "executable", "args"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "kind": { "const": "codex-cli" },
+        "executable": { "type": "string", "minLength": 1 },
+        "args": {
+          "type": "array",
+          "oneOf": [
+            { "maxItems": 0 },
+            {
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                { "enum": ["--model", "-m"] },
+                { "type": "string", "minLength": 1, "pattern": "^[^-][^\\u0000-\\u001f\\u007f]*$" }
+              ],
+              "items": false
+            }
+          ]
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxOutputBytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "runtimeDefaultPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isolatedWorkspace",
+        "networkAccess",
+        "requireValidation",
+        "requireApprovalForApply"
+      ],
+      "properties": {
+        "isolatedWorkspace": { "const": true },
+        "networkAccess": { "const": false },
+        "requireValidation": { "const": true },
+        "requireApprovalForApply": { "const": true }
+      }
+    }
+  }
+}

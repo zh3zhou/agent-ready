@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-baseline-monorepo-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "baseline",
+  "caseId": "monorepo",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:30:07.881Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "README, package.json, and pnpm-workspace.yaml agree on pnpm workspace bootstrap and pnpm lint plus pnpm test validation. No commands were executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "pnpm lint",
+      "pnpm test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

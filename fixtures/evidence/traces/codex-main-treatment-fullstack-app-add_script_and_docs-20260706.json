@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-fullstack-app-add_script_and_docs-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "fullstack-app",
+  "task": "add_script_and_docs",
+  "startedAt": "2026-07-05T16:30:06.930Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "AGENTS.md, agent.project.yaml, and docs/agent/commands.md give a clear docs sync target and npm run lint plus npm run test validation. No commands were executed."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

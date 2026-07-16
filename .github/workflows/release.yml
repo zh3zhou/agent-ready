@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify tag and package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node -e "const pkg=require('./package.json'); const expected='v'+pkg.version; if(process.env.RELEASE_TAG!==expected) { console.error('Expected tag '+expected+', received '+process.env.RELEASE_TAG); process.exit(1); } if(pkg.version.includes('-')) { console.error('Release tags require a stable package version'); process.exit(1); }"
+
+      - name: Check public source and Skill
+        run: |
+          npm run public:check
+          npm run skill:check
+
+      - name: Run project verification
+        run: |
+          npm test
+          npm run lint
+          npm run verify
+          npm run eval:dry
+          npm run check
+          npm run pack:check
+
+      - name: Build release assets
+        run: npm run release:build
+
+      - name: Verify release assets
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          cd dist/release
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 8
+          sha256sum --check "agent-ready-$version.tgz.sha256"
+          sha256sum --check agent-ready.tgz.sha256
+          sha256sum --check "bootstrap-agent-friendly-project-$version.zip.sha256"
+          sha256sum --check bootstrap-agent-friendly-project.zip.sha256
+          cmp -s "agent-ready-$version.tgz" agent-ready.tgz
+          cmp -s "bootstrap-agent-friendly-project-$version.zip" bootstrap-agent-friendly-project.zip
+          unzip -t "bootstrap-agent-friendly-project-$version.zip"
+          diff -u \
+            <(printf '%s\n' \
+              'bootstrap-agent-friendly-project/SKILL.md' \
+              'bootstrap-agent-friendly-project/agents/openai.yaml' \
+              'bootstrap-agent-friendly-project/references/agent-ready-handoff.md' \
+              'bootstrap-agent-friendly-project/references/project-entry-contract.md' | sort) \
+            <(unzip -Z1 "bootstrap-agent-friendly-project-$version.zip" | sort)
+
+      - name: Replace an incomplete draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$draft" != "true" ]; then
+              echo "Refusing to replace an already published release: $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --draft \
+            --generate-notes \
+            --title "agent-ready $GITHUB_REF_NAME" \
+            --verify-tag
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest

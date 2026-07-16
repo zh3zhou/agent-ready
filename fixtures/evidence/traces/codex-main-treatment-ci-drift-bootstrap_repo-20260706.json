@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-main-treatment-ci-drift-bootstrap_repo-20260706",
+  "agent": "codex-main",
+  "mode": "treatment",
+  "caseId": "ci-drift",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T16:21:26.868Z",
+  "durationMs": 0,
+  "budget": {},
+  "outcome": {
+    "success": true,
+    "summary": "Read AGENTS.md and agent.project.yaml first and found npm run lint and npm run test. The copied CI workflow still references missing npm run unit, so command drift remains if CI is inspected. I did not execute commands."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run lint",
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [
+    "command_drift"
+  ],
+  "provenance": {
+    "kind": "read-only-agent-review",
+    "source": "historical-read-only-trace",
+    "recordedBy": "codex-main"
+  }
+}

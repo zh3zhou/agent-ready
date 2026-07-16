@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bootstrap Agent-Friendly Project"
+  short_description: "Keep new code projects legible to coding agents"
+  default_prompt: "Use $bootstrap-agent-friendly-project to build this new code project while keeping commands, boundaries, and validation agent-readable."

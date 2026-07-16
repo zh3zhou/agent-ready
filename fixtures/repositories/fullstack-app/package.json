@@ -1,0 +1,13 @@
+{
+  "name": "fullstack-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "lint": "node -e \"process.exit(0)\"",
+    "test": "node test.js"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
+}

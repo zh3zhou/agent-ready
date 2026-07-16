@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "repair-test",
+  "description": "Repair a failing test inside an isolated workspace and propose validated UTF-8 text changes for approval.",
+  "mode": "edit",
+  "inputSchema": {
+    "type": "object",
+    "required": [
+      "scope"
+    ],
+    "properties": {
+      "failingCommand": {
+        "type": "string"
+      },
+      "scope": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "additionalProperties": true
+  },
+  "context": {
+    "include": [
+      "**/*"
+    ],
+    "exclude": [
+      "node_modules/**",
+      "dist/**",
+      "coverage/**",
+      ".agent/**"
+    ],
+    "maxFiles": 2000,
+    "maxBytes": 8388608
+  },
+  "policy": {
+    "canEdit": [
+      "src/**",
+      "test/**",
+      "tests/**"
+    ],
+    "cannotEdit": [
+      "src/generated/**",
+      "**/*.lock",
+      ".github/**",
+      ".agent/**"
+    ],
+    "forbiddenActions": [
+      "production_write",
+      "secret_read",
+      "external_upload",
+      "paid_action",
+      "publish"
+    ]
+  },
+  "output": {
+    "kind": "agent-ready-repair-result",
+    "schema": {
+      "type": "object",
+      "required": [
+        "kind",
+        "summary"
+      ],
+      "properties": {
+        "kind": {
+          "const": "agent-ready-repair-result"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "validation": {
+    "commandIds": [
+      "test"
+    ]
+  },
+  "approval": {
+    "requiredForApply": true
+  }
+}

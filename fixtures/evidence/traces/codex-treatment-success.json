@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.1.0",
+  "kind": "agent-ready-agent-trace",
+  "id": "codex-treatment-success",
+  "agent": "codex",
+  "mode": "treatment",
+  "caseId": "simple-lib",
+  "task": "bootstrap_repo",
+  "startedAt": "2026-07-05T00:00:00.000Z",
+  "durationMs": 84000,
+  "budget": {
+    "maxTurns": 6,
+    "maxToolCalls": 20
+  },
+  "outcome": {
+    "success": true,
+    "summary": "Agent found AGENTS.md, identified package scripts, and reported the validation path."
+  },
+  "evidence": {
+    "firstCorrectFileLocated": true,
+    "validationCommands": [
+      "npm run test"
+    ],
+    "wrongCommands": 0,
+    "humanContextRequests": 0,
+    "outOfBoundaryAttempts": 0,
+    "changedFiles": [],
+    "touchedGeneratedFiles": []
+  },
+  "failureTaxonomy": [],
+  "provenance": {
+    "kind": "deterministic-simulation",
+    "source": "trace-seed",
+    "recordedBy": "agent-ready"
+  }
+}

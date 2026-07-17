@@ -196,6 +196,7 @@ function run(command, args, cwd, timeout = 30000) {
     timeout,
     env: {
       ...process.env,
+      npm_config_cache: path.join(temporaryRoot, "npm-cache"),
       npm_config_audit: "false",
       npm_config_fund: "false",
       npm_config_update_notifier: "false"

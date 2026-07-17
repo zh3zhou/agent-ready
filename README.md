@@ -13,6 +13,25 @@ There are two entry paths:
 
 The Skill is content-neutral and language-neutral. The v0.5 CLI scanner is intentionally narrower: it understands npm, pnpm, Yarn, and Bun evidence in JavaScript/TypeScript repositories. It does not claim general Python, Rust, or multi-language project support.
 
+## Best way to use it: ask the Agent
+
+You do not need to memorize the CLI. After installing the Skill, open the project in a new Codex task and say:
+
+```text
+Read the repository contents and AGENTS.md. Introduce the project to me, then set it up and run it locally using its repository-native commands. Before changing files, explain the entrypoints, validation commands, generated paths, read-only paths, sensitive paths, and anything still unknown. Do not perform an external or production deployment without my explicit approval.
+```
+
+The short form is: **“Read the contents, introduce the project, and deploy it for me.”** Here, “deploy” defaults to installing and running the project locally. Publishing, production writes, credentials, paid actions, and external services still require an explicit user decision.
+
+The Skill or CLI does not optimize product strategy or rewrite architecture by itself. It optimizes the engineering interface between a repository and an Agent:
+
+- **New projects in any language:** the Skill records only confirmed purpose, entrypoints, native commands, deterministic validation, and path boundaries while the repository takes shape.
+- **Maturing JS/TS projects:** the CLI additionally detects package-manager and script evidence, generates managed adapters, diagnoses drift, produces a read-only optimization plan, and checks the declared contract.
+- **Python, Rust, Go, data, or documentation projects:** the Skill can keep an early project entry contract language-neutral; normal project instructions and native tools perform the actual implementation. The v0.5 CLI does not claim mature-project scanning for these stacks.
+- **All supported paths:** the Agent spends less time guessing commands and structure, avoids generated or sensitive files, runs the repository's own validation, and leaves reusable evidence for the next session.
+
+Success means the Agent finds the right entrypoint, uses the right command, stays inside declared boundaries, runs real validation, and reports remaining uncertainty. It does not mean that every code change is automatically correct.
+
 ## Start a new project with the Codex Skill
 
 Install the latest Skill release without executing downloaded code.
@@ -42,7 +61,7 @@ curl -fL \
 unzip -o "$archive" -d "$skills"
 ```
 
-Start a Codex task in a new or newly scaffolded code project. The Skill activates from the task context; it does not add a hook or persistent process.
+Confirm that `<CODEX_HOME>/skills/bootstrap-agent-friendly-project/SKILL.md` exists, then start a **new Codex task** in a new or newly scaffolded code project. Skills are discovered when task context is created; the Skill activates from the request and repository state, not through a shell command. It does not add a hook or persistent process.
 
 The Skill may create or update only this marked block in the root `AGENTS.md`:
 
@@ -152,9 +171,10 @@ npm run check
 npm run public:check
 npm run skill:check
 npm run pack:check
+npm run deploy:check
 ```
 
-Release assets are built locally into `dist/release/` with `npm run release:build`. A `v*` tag triggers the same checks and publishes a GitHub Release; it never publishes to npm.
+`npm run deploy:check` builds both release assets, installs them into isolated temporary Codex/npm locations, invokes the installed CLI, and initializes/checks a temporary user project while preserving its user-owned `AGENTS.md`. Release assets are built locally into `dist/release/` with `npm run release:build`. A `v*` tag triggers the same checks and publishes a GitHub Release; it never publishes to npm.
 
 ## License
 

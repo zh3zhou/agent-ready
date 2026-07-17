@@ -1,6 +1,6 @@
 <!-- generated_by: agent-ready -->
 <!-- adapter_target: docs:commands -->
-<!-- source_checksum: 5836df86cb9d7b3d -->
+<!-- source_checksum: b7c6530983420484 -->
 
 # Commands
 
@@ -40,6 +40,7 @@
 - testRuntime: `npm run test:runtime`
 - check: `npm run check`
 - checkCi: `npm run check:ci`
+- deployCheck: `npm run deploy:check`
 - runtimeDoctor: `npm run runtime:doctor`
 - runtimeTasks: `npm run runtime:tasks`
 - smoke: `npm run dogfood`

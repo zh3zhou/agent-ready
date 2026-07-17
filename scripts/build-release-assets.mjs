@@ -131,6 +131,7 @@ function runNpm(args) {
     timeout: 120000,
     env: {
       ...process.env,
+      npm_config_cache: path.join(temporary, "npm-cache"),
       npm_config_audit: "false",
       npm_config_fund: "false",
       npm_config_update_notifier: "false"

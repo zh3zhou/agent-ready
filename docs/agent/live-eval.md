@@ -1,6 +1,6 @@
 <!-- generated_by: agent-ready -->
 <!-- adapter_target: docs:live-eval -->
-<!-- source_checksum: 5836df86cb9d7b3d -->
+<!-- source_checksum: b7c6530983420484 -->
 
 # Live Agent Evaluation Laboratory Protocol
 

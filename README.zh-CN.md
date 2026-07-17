@@ -13,6 +13,25 @@
 
 Skill 对项目内容和编程语言保持中立。v0.5 CLI 的扫描范围有意更窄：它理解 JavaScript/TypeScript 仓库中的 npm、pnpm、Yarn 和 Bun 证据，不声称普遍支持 Python、Rust 或任意多语言项目。
 
+## 最好的使用方法：直接告诉 Agent
+
+用户不需要先记住所有 CLI 命令。安装 Skill 后，在项目目录中新建一个 Codex 任务，直接说：
+
+```text
+读取这个仓库的内容和 AGENTS.md，先为我介绍项目，然后使用仓库原生的命令在本机安装并运行它。修改文件前，说明项目入口、验证命令、生成路径、只读路径、敏感路径，以及仍未确认的事实。未经我明确批准，不要执行外部或生产环境部署。
+```
+
+这个项目最好的使用方法，就是和 Agent 说：**“读取内容，为我介绍，部署项目。”** 这里的“部署”默认指在本机安装和运行项目；发布、生产写入、凭据、付费操作和外部服务仍然需要用户明确决定。
+
+Skill 或 CLI 不会自行优化产品策略，也不会自动重写项目架构。它优化的是仓库与 Agent 之间的工程接口：
+
+- **任意语言的新项目：**Skill 在项目成形时，只记录已确认的目标、入口、原生命令、确定性验证和路径边界。
+- **逐渐成熟的 JS/TS 项目：**CLI 还能识别包管理器与 scripts 证据、生成受管适配器、诊断漂移、给出只读优化计划，并检查声明的契约。
+- **Python、Rust、Go、数据或文档项目：**Skill 可以用语言中立的方式维护早期项目入口；具体实现仍由项目指令和语言原生工具完成。v0.5 CLI 不声称支持这些技术栈的成熟项目扫描。
+- **所有适用路径：**Agent 减少对命令和结构的猜测，避开生成或敏感文件，运行仓库自己的验证，并为下一次任务留下可复用证据。
+
+成功的含义是：Agent 找到正确入口、使用正确命令、遵守声明边界、执行真实验证，并报告剩余不确定性；它不意味着每次代码修改都会自动正确。
+
 ## 用 Codex Skill 开始新项目
 
 以下方式只下载并解压最新 Skill，不执行下载的代码。
@@ -42,7 +61,7 @@ curl -fL \
 unzip -o "$archive" -d "$skills"
 ```
 
-随后在新的或刚完成 scaffold 的代码项目中发起 Codex 任务。Skill 根据任务上下文触发，不会安装 hook 或启动持久进程。
+确认 `<CODEX_HOME>/skills/bootstrap-agent-friendly-project/SKILL.md` 已存在，然后在新的或刚完成 scaffold 的代码项目中发起一个**新的 Codex 任务**。Skill 在任务上下文建立时被发现，根据请求和仓库状态触发，不通过 shell 命令调用，也不会安装 hook 或启动持久进程。
 
 Skill 只能创建或更新根 `AGENTS.md` 中的以下标记块：
 
@@ -152,9 +171,10 @@ npm run check
 npm run public:check
 npm run skill:check
 npm run pack:check
+npm run deploy:check
 ```
 
-`npm run release:build` 会在本地把发布资产生成到 `dist/release/`。推送 `v*` tag 后，工作流运行相同检查并创建 GitHub Release；它绝不会发布到 npm。
+`npm run deploy:check` 会构建两种发布资产，将它们安装到隔离的临时 Codex/npm 位置，实际调用安装后的 CLI，并在保留用户自有 `AGENTS.md` 的前提下初始化和检查一个临时项目。`npm run release:build` 会在本地把发布资产生成到 `dist/release/`。推送 `v*` tag 后，工作流运行相同检查并创建 GitHub Release；它绝不会发布到 npm。
 
 ## 许可证
 

@@ -1,6 +1,6 @@
 # generated_by: agent-ready
 # adapter_target: aider
-# source_checksum: 5836df86cb9d7b3d
+# source_checksum: b7c6530983420484
 
 # Minimal Aider adapter generated from agent.project.yaml.
 # It preloads repo context and records the project test command.

@@ -27,6 +27,7 @@
     "pack:check": "node scripts/package-smoke.mjs",
     "pack:build": "node scripts/package-smoke.mjs --out dist",
     "release:build": "node scripts/build-release-assets.mjs",
+    "deploy:check": "node scripts/deployment-smoke.mjs",
     "pilot:product": "node scripts/product-pilot.mjs",
     "pilot:product:review": "node scripts/product-pilot-review.mjs",
     "benchmark:dual:audit": "node scripts/benchmark-dual-track-audit.mjs",

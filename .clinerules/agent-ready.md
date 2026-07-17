@@ -1,6 +1,6 @@
 <!-- generated_by: agent-ready -->
 <!-- adapter_target: cline -->
-<!-- source_checksum: 5836df86cb9d7b3d -->
+<!-- source_checksum: b7c6530983420484 -->
 
 # Cline Rules
 
@@ -20,6 +20,7 @@ Use `AGENTS.md` as the shared project entrypoint and `agent.project.yaml` as the
 - testRuntime: `npm run test:runtime`
 - check: `npm run check`
 - checkCi: `npm run check:ci`
+- deployCheck: `npm run deploy:check`
 - runtimeDoctor: `npm run runtime:doctor`
 - runtimeTasks: `npm run runtime:tasks`
 - evalTraces: `npm run eval:traces`

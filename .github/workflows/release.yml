@@ -47,6 +47,7 @@ jobs:
           npm run eval:dry
           npm run check
           npm run pack:check
+          npm run deploy:check
 
       - name: Build release assets
         run: npm run release:build

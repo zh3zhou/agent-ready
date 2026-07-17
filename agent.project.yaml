@@ -22,6 +22,7 @@
     "testRuntime": "npm run test:runtime",
     "check": "npm run check",
     "checkCi": "npm run check:ci",
+    "deployCheck": "npm run deploy:check",
     "runtimeDoctor": "npm run runtime:doctor",
     "runtimeTasks": "npm run runtime:tasks",
     "evalTraces": "npm run eval:traces",

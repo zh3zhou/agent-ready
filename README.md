@@ -1,181 +1,214 @@
 # agent-ready
 
-> Build anything. Keep the repository legible to agents.
+> Compile verified repository facts into minimal, drift-checked contracts for coding agents.
 
 [中文说明](./README.zh-CN.md)
 
-`agent-ready` keeps the engineering surface of a code project explicit: real entrypoints, runnable commands, validation rules, path boundaries, and ownership of Agent-facing instructions. It does not decide what you should build or coach product, feature, or architecture choices.
+`agent-ready` is a local-first CLI for maintainers of JavaScript and TypeScript repositories. It finds commands and boundaries that the repository actually declares, exposes conflicts and unknowns with file-level evidence, and can generate a small `AGENTS.md` without guessing missing facts.
 
-There are two entry paths:
+> **Development Preview — `0.6.0-development-preview.0`**
+>
+> Read-only audit, zero-write preview, minimal contracts, ownership checks, and drift detection are implemented. Human competitor review and the formal Agent pilot are not complete, so this project does not currently claim to outperform another tool or improve coding-Agent task success. This preview is available from source only; it is not an npm release.
 
-- **Starting a new Codex project:** install the `bootstrap-agent-friendly-project` Skill. It quietly maintains a small, factual contract in the root `AGENTS.md` while the repository takes shape.
-- **Working in a maturing JavaScript/TypeScript repository:** use the CLI to scan the repository, generate adapters, diagnose drift, and run its declared validation.
+## See the evidence before writing anything
 
-The Skill is content-neutral and language-neutral. The v0.5 CLI scanner is intentionally narrower: it understands npm, pnpm, Yarn, and Bun evidence in JavaScript/TypeScript repositories. It does not claim general Python, Rust, or multi-language project support.
+```sh
+node ./bin/agent-ready.js audit --compact --path ../your-project
+```
 
-## Best way to use it: ask the Agent
-
-You do not need to memorize the CLI. After installing the Skill, open the project in a new Codex task and say:
+Real output excerpt from the pinned Chalk demonstration:
 
 ```text
-Read the repository contents and AGENTS.md. Introduce the project to me, then set it up and run it locally using its repository-native commands. Before changing files, explain the entrypoints, validation commands, generated paths, read-only paths, sensitive paths, and anything still unknown. Do not perform an external or production deployment without my explicit approval.
+Repository evidence audit: chalk
+Type: library | Files scanned: 34
+
+Confirmed (5)
+- Package manifest: package.json
+- Package name: chalk
+- Package script: test: xo && c8 ava && tsd
+- Declared entrypoints: {"main":"./source/index.js","exports":"./source/index.js"}
+
+Conflicts (0)
+- None
+
+Unknown (4)
+- No package-manager declaration or lockfile was found; a default package manager was not inferred.
+
+Top actions (4)
+1. [high/low friction] Declare the package manager
 ```
 
-The short form is: **“Read the contents, introduce the project, and deploy it for me.”** Here, “deploy” defaults to installing and running the project locally. Publishing, production writes, credentials, paid actions, and external services still require an explicit user decision.
+`audit` works before initialization and does not write by default. It reports `confirmed`, `conflicted`, `unknown`, evidence locations, and ranked actions. It emits no global readiness score.
 
-The Skill or CLI does not optimize product strategy or rewrite architecture by itself. It optimizes the engineering interface between a repository and an Agent:
+## Try the development preview
 
-- **New projects in any language:** the Skill records only confirmed purpose, entrypoints, native commands, deterministic validation, and path boundaries while the repository takes shape.
-- **Maturing JS/TS projects:** the CLI additionally detects package-manager and script evidence, generates managed adapters, diagnoses drift, produces a read-only optimization plan, and checks the declared contract.
-- **Python, Rust, Go, data, or documentation projects:** the Skill can keep an early project entry contract language-neutral; normal project instructions and native tools perform the actual implementation. The v0.5 CLI does not claim mature-project scanning for these stacks.
-- **All supported paths:** the Agent spends less time guessing commands and structure, avoids generated or sensitive files, runs the repository's own validation, and leaves reusable evidence for the next session.
-
-Success means the Agent finds the right entrypoint, uses the right command, stays inside declared boundaries, runs real validation, and reports remaining uncertainty. It does not mean that every code change is automatically correct.
-
-## Start a new project with the Codex Skill
-
-Install the latest Skill release without executing downloaded code.
-
-### PowerShell
-
-```powershell
-$archive = Join-Path $env:TEMP "bootstrap-agent-friendly-project.zip"
-$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
-$skills = Join-Path $codexHome "skills"
-New-Item -ItemType Directory -Force -Path $skills | Out-Null
-Invoke-WebRequest `
-  https://github.com/zh3zhou/agent-ready/releases/latest/download/bootstrap-agent-friendly-project.zip `
-  -OutFile $archive
-Expand-Archive -LiteralPath $archive -DestinationPath $skills -Force
-```
-
-### macOS or Linux
+Requirements: Node.js 20 or newer and a JavaScript/TypeScript repository with npm, pnpm, Yarn, or Bun evidence.
 
 ```sh
-archive="${TMPDIR:-/tmp}/bootstrap-agent-friendly-project.zip"
-skills="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$skills"
-curl -fL \
-  https://github.com/zh3zhou/agent-ready/releases/latest/download/bootstrap-agent-friendly-project.zip \
-  -o "$archive"
-unzip -o "$archive" -d "$skills"
+git clone --branch preview/v0.6 --single-branch https://github.com/zh3zhou/agent-ready.git
+cd agent-ready
+npm ci
+node ./bin/agent-ready.js audit --compact --path ../your-project
 ```
 
-Confirm that `<CODEX_HOME>/skills/bootstrap-agent-friendly-project/SKILL.md` exists, then start a **new Codex task** in a new or newly scaffolded code project. Skills are discovered when task context is created; the Skill activates from the request and repository state, not through a shell command. It does not add a hook or persistent process.
-
-The Skill may create or update only this marked block in the root `AGENTS.md`:
-
-```text
-<!-- agent-friendly-bootstrap:start -->
-...
-<!-- agent-friendly-bootstrap:end -->
-```
-
-It records confirmed facts only. Unknown commands, entrypoints, technology choices, and paths remain unknown. Content outside the block belongs to the user. If markers conflict or are incomplete, the Skill reports the conflict instead of rewriting the file.
-
-Once the project has a real runnable entrypoint and at least one deterministic validation command, the block becomes settled and normal project instructions take over. A settled JS/TS project may receive one quiet suggestion to hand off to the CLI; projects outside current CLI support do not.
-
-## Bring a maturing JS/TS repository under the CLI
-
-Requirements: Node.js 20 or newer and an npm, pnpm, Yarn, or Bun based JS/TS repository.
-
-Install the latest GitHub Release tarball:
+Review the evidence, then preview the exact initialization without writing:
 
 ```sh
-npm install --global https://github.com/zh3zhou/agent-ready/releases/latest/download/agent-ready.tgz
+node ./bin/agent-ready.js init --preview --profile minimal --adapters agents --path ../your-project
 ```
 
-If the repository already has a root `AGENTS.md`, preserve its ownership during initialization:
+If the preview is correct:
 
 ```sh
-agent-ready scan --path .
-agent-ready init --preserve-agents --path .
-agent-ready doctor --path .
-agent-ready check --path .
+node ./bin/agent-ready.js init --profile minimal --adapters agents --path ../your-project
+node ./bin/agent-ready.js check --path ../your-project
 ```
 
-`--preserve-agents` requires an existing regular root `AGENTS.md`, is incompatible with `--force`, and keeps that file byte-for-byte unchanged. The generated contract records it as user-owned. Later `generate` runs update managed adapters but never overwrite the user-owned root file.
+The preview lists files to create, update, remove, and preserve; evidence sources; omitted unknowns; line and byte counts; duplicate rules; and the minimal-content budget result.
 
-For a repository without an `AGENTS.md`, use ordinary initialization:
+## What is implemented
+
+- Evidence audit with `confirmed`, `conflicted`, and `unknown` states.
+- Text, Markdown, compact, and JSON audit output.
+- `minimal` and `complete` generation profiles.
+- Explicit adapter selection instead of generating every context format.
+- Zero-write initialization preview.
+- A managed minimal-contract budget of 50 lines and 3 KB.
+- Evidence-backed commands only; an unknown package manager stays unknown.
+- User-owned `AGENTS.md` preservation.
+- Managed-file ownership markers and source checksums.
+- Drift checks for package scripts, lockfiles, CI references, path rules, and generated contracts.
+- Compatible CLI and Node.js APIs that work without a live Agent service.
+
+## What minimal means
+
+A managed minimal `AGENTS.md` contains only:
+
+- confirmed entrypoints and repository-native commands;
+- required validation backed by declared scripts;
+- generated, read-only, and sensitive path boundaries;
+- project-specific prohibitions already present in the contract.
+
+It omits generic coding advice, repository marketing, broad architecture summaries, guessed commands, and repeated rules.
+
+## Preserve an existing AGENTS.md
 
 ```sh
-agent-ready init --path .
+node ./bin/agent-ready.js init --preview --preserve-agents --profile minimal --adapters agents --path ../your-project
+node ./bin/agent-ready.js init --preserve-agents --profile minimal --adapters agents --path ../your-project
 ```
 
-Core commands:
+`--preserve-agents` requires an existing regular root `AGENTS.md`, cannot be combined with `--force`, and preserves that file byte for byte. Later generation only updates files owned by `agent-ready`.
 
-| Command | Purpose |
-| --- | --- |
-| `agent-ready scan --json` | Inspect detected repository evidence without writing files. |
-| `agent-ready init` | Create `agent.project.yaml` and managed Agent adapters. |
-| `agent-ready generate` | Regenerate managed adapters from the contract. |
-| `agent-ready doctor` | Diagnose missing or stale repository guidance. |
-| `agent-ready optimize --plan` | Produce a read-only optimization plan. |
-| `agent-ready check` | Run the local readiness and validation gate. |
+## Complete profile and multiple adapters
 
-The CLI remains usable without access to a live Agent. GitHub and CI integration are optional.
+Use the larger profile only when the repository needs detailed Agent documentation or several adapters:
+
+```sh
+node ./bin/agent-ready.js init --profile complete --adapters agents,claude,gemini,copilot,cline,aider --path ../your-project
+```
+
+The new CLI path defaults to `minimal + agents`. For compatibility, the older Node API call `initProject(root)` still defaults to `complete` when no profile is supplied.
 
 ## Node.js API
 
-The package root exposes only the core initialization and regeneration operations:
-
 ```js
-import { generateProject, initProject } from "agent-ready";
+import {
+  auditRepository,
+  generateProject,
+  initProject,
+  planProjectInitialization
+} from "./src/index.js";
 
-await initProject(process.cwd(), { preserveAgents: true });
+const audit = await auditRepository({ root: process.cwd() });
+const preview = await planProjectInitialization({
+  root: process.cwd(),
+  profile: "minimal",
+  adapters: ["agents"]
+});
+
+await initProject({
+  root: process.cwd(),
+  profile: "minimal",
+  adapters: ["agents"]
+});
 await generateProject(process.cwd());
 ```
 
-`preserveAgents: true` has the same preconditions and ownership behavior as the CLI flag. `initProject` returns `{ project, scan }`; `generateProject` returns the loaded project contract after regenerating managed adapters.
+Object-style calls are recommended. Compatible `(root, options)` signatures remain supported.
 
-## Releases and reproducible installation
+## Current limits
 
-GitHub Releases are the only v0.5 distribution channel; this package is intentionally marked `private` to prevent accidental npm publication.
+- Mature-repository evidence extraction currently targets JavaScript and TypeScript repositories.
+- Python contract extraction is planned for v0.7 and is not yet a supported capability.
+- The CLI does not choose product goals, architecture, frameworks, or dependencies.
+- A correct contract cannot guarantee correct code or successful Agent tasks.
+- Runtime and evaluation-lab commands are advanced, explicit surfaces; normal audit, initialization, generation, and checks do not run a live Agent.
+- The npm package, GitHub tag, and GitHub Release do not yet exist for v0.6.
 
-The `latest` URLs above are convenient moving aliases. For reproducible installation, use the immutable v0.5.0 assets:
+## How this differs from scoring tools
 
-```text
-https://github.com/zh3zhou/agent-ready/releases/download/v0.5.0/agent-ready-0.5.0.tgz
-https://github.com/zh3zhou/agent-ready/releases/download/v0.5.0/bootstrap-agent-friendly-project-0.5.0.zip
-```
+Adjacent tools commonly emphasize broad language coverage, check counts, maturity scores, visual reports, or automated remediation. `agent-ready` is testing a narrower design:
 
-Every asset has an adjacent `.sha256` file. Verify it before installation when the artifact crosses a trust boundary.
+- facts are classified as confirmed, conflicted, or unknown;
+- generated clauses point back to repository evidence;
+- missing commands remain missing instead of being inferred from convention;
+- the default contract has a strict context budget;
+- ownership and drift are checked after generation;
+- value claims are intended to be tested on real Agent tasks, not inferred from a readiness score.
 
-## What this project does not claim
+This is a product-design difference, not evidence that `agent-ready` is better. See the [alternative-tools evidence matrix](./docs/research/competitor-comparison.md).
 
-- It does not decide product goals, target users, features, priorities, language, framework, or architecture.
-- It does not guarantee better code, fewer hallucinations, or correctness.
-- Its bundled repository fixtures are synthetic local test cases for deterministic behavior and regression checks. The provenance-labelled trace fixtures also include sanitized simulations, reviews, and a small number of local Agent runs. They are not public benchmark evidence.
-- The optional evaluation laboratory is an internal evidence tool; its results should not be generalized beyond the recorded fixtures and runs.
+## Feedback wanted
 
-## Optional Runtime and evaluation lab
+Please open a [GitHub issue](https://github.com/zh3zhou/agent-ready/issues) if you find:
 
-The bounded Agent Runtime and evaluation laboratory remain available for explicit use:
+- a confirmed fact that is wrong;
+- a repository conflict that was missed;
+- a generated command without supporting evidence;
+- an `init --preview` operation that writes to the repository;
+- drift that `check` should have detected;
+- a minimal contract that is still too long or omits a critical boundary.
 
-```sh
-agent-ready runtime help
-agent-ready lab help
-```
+Include the commit, Node.js version, command, sanitized output, and a small reproduction where possible. Do not post private repository contents or credentials.
 
-The Runtime uses declared task contracts, isolated workspaces, validation, and explicit approval before applying changes. It is not activated by normal scanning, initialization, generation, or checks.
+## Research and claim boundary
 
-## Development
+The literature motivates minimal, relevant, verified context, but it does not establish an `agent-ready` effect. A comparison worksheet and a formal 36-run Agent pilot were designed but are unfinished and kept outside the public source history. Until those gates are complete:
+
+- no competitor ranking is authorized;
+- no task-success or cost improvement is claimed;
+- repository fixtures are synthetic local test cases, not public benchmark evidence;
+- a staged protocol is not treated as an experiment result.
+
+Public background material:
+
+- [literature roles and product implications](./docs/research/literature-and-design.md);
+- [alternative-tools evidence matrix](./docs/research/competitor-comparison.md);
+- [Chalk audit-to-contract transcript](./docs/research/chalk-demo-transcript.md);
+- [development-preview status](./docs/research/development-preview-status.md);
+- [Python v0.7 boundary](./docs/research/python-v0.7-roadmap.md).
+
+## Roadmap
+
+1. Collect early-user evidence about incorrect facts, missing conflicts, write safety, and drift detection.
+2. Complete the 24-item human comparison review.
+3. Freeze the isolated execution environment and run the descriptive 36-run pilot.
+4. Decide whether evidence supports a stable v0.6 release and npm publication.
+5. Develop and validate the Python adapter separately for v0.7.
+
+## Development verification
 
 ```sh
 npm ci
 npm test
 npm run lint
-npm run verify
-npm run eval:dry
 npm run check
+npm run verify
 npm run public:check
 npm run skill:check
 npm run pack:check
 npm run deploy:check
 ```
 
-`npm run deploy:check` builds both release assets, installs them into isolated temporary Codex/npm locations, invokes the installed CLI, and initializes/checks a temporary user project while preserving its user-owned `AGENTS.md`. Release assets are built locally into `dist/release/` with `npm run release:build`. A `v*` tag triggers the same checks and publishes a GitHub Release; it never publishes to npm.
-
-## License
-
-[MIT](./LICENSE)
+Security reports: [SECURITY.md](./SECURITY.md). License: [MIT](./LICENSE).

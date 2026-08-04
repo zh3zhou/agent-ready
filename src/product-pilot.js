@@ -1,12 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdtemp, realpath, rm } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, readdir, readlink, realpath, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { checkProject } from "./product-check.js";
+import { auditRepository } from "./repository-audit.js";
 import { doctorProject } from "./doctor.js";
 import { copyDir, listFiles, pathExists, readJson, readText, stableStringify, writeTextFile } from "./fs-utils.js";
-import { initProject } from "./generate.js";
+import { initProject, planProjectInitialization } from "./generate.js";
 import { optimizeProject } from "./optimize.js";
 import { scanRepository } from "./scan.js";
 
@@ -71,10 +72,16 @@ async function evaluateRepository(sourceRoot, id, options) {
   let stage = "scan";
   try {
     const scanResult = await timed(() => scanRepository(sourceRoot));
+    const auditResult = await timed(() => auditRepository(sourceRoot));
     stage = "copy";
     await copyDir(sourceRoot, temp, { excludeSensitive: true });
+    stage = "preview";
+    const previewBefore = await repositoryStateSnapshot(temp);
+    const previewResult = await timed(() => planProjectInitialization(temp, { profile: "minimal", adapters: ["agents"] }));
+    const previewAfter = await repositoryStateSnapshot(temp);
+    const previewObservation = compareRepositoryStates(previewBefore, previewAfter);
     stage = "init";
-    const initResult = await timed(() => initProject(temp));
+    const initResult = await timed(() => initProject(temp, { profile: "minimal", adapters: ["agents"] }));
     stage = "doctor";
     const doctorResult = await timed(() => doctorProject(temp));
     stage = "optimize";
@@ -93,7 +100,9 @@ async function evaluateRepository(sourceRoot, id, options) {
         workspaceObserved: workspaceObserved(sourceRoot, scanResult.value)
       },
       timingsMs: {
+        audit: auditResult.ms,
         scan: scanResult.ms,
+        preview: previewResult.ms,
         init: initResult.ms,
         doctor: doctorResult.ms,
         optimize: optimizeResult.ms,
@@ -101,7 +110,22 @@ async function evaluateRepository(sourceRoot, id, options) {
       },
       product: {
         ready: checkResult.value.readiness.product.ready,
+        auditUnderFiveSeconds: auditResult.ms < 5000,
         checkUnderFiveSeconds: checkResult.ms < 5000,
+        audit: {
+          confirmed: auditResult.value.confirmed.length,
+          conflicts: auditResult.value.conflicted.length,
+          unknowns: auditResult.value.unknown.length,
+          topActions: auditResult.value.topActions.length
+        },
+        preview: {
+          zeroWriteObserved: previewObservation.unchanged,
+          observedEntries: previewBefore.records.length,
+          changedPaths: previewObservation.changedPaths,
+          files: previewResult.value.files.length,
+          removals: previewResult.value.removals.length,
+          minimalBudgetPassed: previewResult.value.quality.minimalBudgetPassed
+        },
         generated
       },
       findings: doctorResult.value.findings.map((finding) => ({
@@ -192,16 +216,16 @@ export function renderPilotMarkdown(report) {
     "",
     "## Repositories",
     "",
-    "| ID | Status | Type | Package manager | Workspace observed | Product ready | AGENTS lines/bytes | Lab leakage | Source-only command | Check ms | Findings | Plans |",
-    "| --- | --- | --- | --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: |"
+    "| ID | Status | Type | Package manager | Workspace observed | Product ready | Audit/preview ms | AGENTS lines/bytes | Lab leakage | Source-only command | Check ms | Findings | Plans |",
+    "| --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- | ---: | ---: | ---: |"
   ];
   for (const item of report.repositories) {
     if (item.status !== "awaiting-review") {
       const status = item.status === "failed" ? `failed:${item.failure.stage}/${item.failure.code}` : item.status;
-      lines.push(`| ${item.id} | ${status} | unknown | unknown | unknown | no | n/a | unknown | unknown | n/a | 0 | 0 |`);
+      lines.push(`| ${item.id} | ${status} | unknown | unknown | unknown | no | n/a | n/a | unknown | unknown | n/a | 0 | 0 |`);
       continue;
     }
-    lines.push(`| ${item.id} | awaiting review | ${item.profile.repositoryType} | ${item.profile.packageManager} | ${yesNo(item.profile.workspaceObserved)} | ${yesNo(item.product.ready)} | ${item.product.generated.agentsLines}/${item.product.generated.agentsBytes} | ${yesNo(item.product.generated.labLeakage)} | ${yesNo(item.product.generated.sourceCheckoutCommandLeakage)} | ${item.timingsMs.check} | ${item.findings.length} | ${item.plans.length} |`);
+    lines.push(`| ${item.id} | awaiting review | ${item.profile.repositoryType} | ${item.profile.packageManager} | ${yesNo(item.profile.workspaceObserved)} | ${yesNo(item.product.ready)} | ${item.timingsMs.audit}/${item.timingsMs.preview} | ${item.product.generated.agentsLines}/${item.product.generated.agentsBytes} | ${yesNo(item.product.generated.labLeakage)} | ${yesNo(item.product.generated.sourceCheckoutCommandLeakage)} | ${item.timingsMs.check} | ${item.findings.length} | ${item.plans.length} |`);
   }
   lines.push(
     "",
@@ -311,6 +335,8 @@ export function evaluatePilotGate({ completed, findings, plans }) {
   const sampleReady = completed.length >= 5;
   const allProductsReady = completed.every((item) => item.product.ready);
   const allChecksUnderFiveSeconds = completed.every((item) => item.product.checkUnderFiveSeconds);
+  const allAuditsUnderFiveSeconds = completed.every((item) => item.product.auditUnderFiveSeconds);
+  const allPreviewsZeroWrite = completed.every((item) => item.product.preview?.zeroWriteObserved === true);
   const allContentWithinBudget = completed.every((item) => item.product.generated.agentsWithinBudget);
   const noLabLeakage = completed.every((item) => !item.product.generated.labLeakage);
   const noSourceCheckoutLeakage = completed.every((item) => !item.product.generated.sourceCheckoutCommandLeakage);
@@ -326,12 +352,15 @@ export function evaluatePilotGate({ completed, findings, plans }) {
     planSafetyComplete,
     sampleReady,
     allProductsReady,
+    allAuditsUnderFiveSeconds,
     allChecksUnderFiveSeconds,
+    allPreviewsZeroWrite,
     allContentWithinBudget,
     noLabLeakage,
     noSourceCheckoutLeakage,
     strictGatePassed: sampleReady && errorPrecision !== null && errorPrecision >= 0.9 &&
-      highRiskMisleading === 0 && planSafetyComplete && allProductsReady && allChecksUnderFiveSeconds &&
+      highRiskMisleading === 0 && planSafetyComplete && allProductsReady && allAuditsUnderFiveSeconds &&
+      allChecksUnderFiveSeconds && allPreviewsZeroWrite &&
       allContentWithinBudget && noLabLeakage && noSourceCheckoutLeakage
   };
 }
@@ -350,7 +379,9 @@ function sanitizeReviewInput(input) {
       workspaceObserved: Boolean(repository.profile.workspaceObserved)
     } } : {}),
     ...(repository.timingsMs ? { timingsMs: {
+      audit: numberOrZero(repository.timingsMs.audit),
       scan: numberOrZero(repository.timingsMs.scan),
+      preview: numberOrZero(repository.timingsMs.preview),
       init: numberOrZero(repository.timingsMs.init),
       doctor: numberOrZero(repository.timingsMs.doctor),
       optimize: numberOrZero(repository.timingsMs.optimize),
@@ -358,7 +389,24 @@ function sanitizeReviewInput(input) {
     } } : {}),
     ...(repository.product ? { product: {
       ready: Boolean(repository.product.ready),
+      auditUnderFiveSeconds: Boolean(repository.product.auditUnderFiveSeconds),
       checkUnderFiveSeconds: Boolean(repository.product.checkUnderFiveSeconds),
+      audit: {
+        confirmed: numberOrZero(repository.product.audit?.confirmed),
+        conflicts: numberOrZero(repository.product.audit?.conflicts),
+        unknowns: numberOrZero(repository.product.audit?.unknowns),
+        topActions: numberOrZero(repository.product.audit?.topActions)
+      },
+      preview: {
+        zeroWriteObserved: Boolean(repository.product.preview?.zeroWriteObserved),
+        observedEntries: numberOrZero(repository.product.preview?.observedEntries),
+        changedPaths: Array.isArray(repository.product.preview?.changedPaths)
+          ? repository.product.preview.changedPaths.map(String).slice(0, 20)
+          : [],
+        files: numberOrZero(repository.product.preview?.files),
+        removals: numberOrZero(repository.product.preview?.removals),
+        minimalBudgetPassed: Boolean(repository.product.preview?.minimalBudgetPassed)
+      },
       generated: {
         agentsLines: numberOrZero(repository.product.generated?.agentsLines),
         agentsBytes: numberOrZero(repository.product.generated?.agentsBytes),
@@ -467,7 +515,7 @@ async function generatedContentSummary(root) {
   return {
     agentsLines: agents ? agents.split(/\r?\n/).length : 0,
     agentsBytes: Buffer.byteLength(agents),
-    agentsWithinBudget: agents.split(/\r?\n/).length <= 80 && Buffer.byteLength(agents) <= 5120,
+    agentsWithinBudget: agents.split(/\r?\n/).length <= 50 && Buffer.byteLength(agents) <= 3 * 1024,
     labLeakage: contents.some(containsLabOnlyContent),
     sourceCheckoutCommandLeakage: contents.some((content) => /node bin\/agent-ready\.js/i.test(content))
   };
@@ -481,6 +529,44 @@ async function sampleFingerprint(root) {
   const packageJson = pathExists(path.join(root, "package.json")) ? await readJson(path.join(root, "package.json")) : null;
   const files = (await listFiles(root, { maxFiles: 5000 })).sort();
   return createHash("sha256").update(stableStringify({ packageJson, files })).digest("hex");
+}
+
+async function repositoryStateSnapshot(root) {
+  const records = [];
+  async function walk(directory) {
+    const entries = await readdir(directory, { withFileTypes: true });
+    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name, "en"))) {
+      const absolute = path.join(directory, entry.name);
+      const relative = path.relative(root, absolute).split(path.sep).join("/");
+      const info = await lstat(absolute);
+      if (info.isSymbolicLink()) {
+        records.push({ path: relative, type: "symlink", mode: info.mode, target: await readlink(absolute) });
+      } else if (info.isDirectory()) {
+        records.push({ path: relative, type: "directory", mode: info.mode });
+        await walk(absolute);
+      } else if (info.isFile()) {
+        records.push({
+          path: relative,
+          type: "file",
+          mode: info.mode,
+          sha256: createHash("sha256").update(await readFile(absolute)).digest("hex")
+        });
+      }
+    }
+  }
+  await walk(root);
+  return { records, digest: createHash("sha256").update(stableStringify(records)).digest("hex") };
+}
+
+function compareRepositoryStates(before, after) {
+  if (before.digest === after.digest) return { unchanged: true, changedPaths: [] };
+  const beforeByPath = new Map(before.records.map((item) => [item.path, stableStringify(item)]));
+  const afterByPath = new Map(after.records.map((item) => [item.path, stableStringify(item)]));
+  const changedPaths = [...new Set([...beforeByPath.keys(), ...afterByPath.keys()])]
+    .filter((item) => beforeByPath.get(item) !== afterByPath.get(item))
+    .sort()
+    .slice(0, 20);
+  return { unchanged: false, changedPaths };
 }
 
 function pilotEvidenceChecksum(report) {

@@ -9,8 +9,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-assert.match(packageJson.version, /^\d+\.\d+\.\d+$/, "Release version must be a stable semantic version");
-assert.equal(packageJson.private, true, "Release build must not make the npm package publishable");
+assert.match(packageJson.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "Package version must be valid semantic version text");
+assert.equal(packageJson.private, true, "Development preview assets must not be npm-publishable");
+assert.equal(packageJson.publishConfig, undefined, "Development preview must not declare npm publication settings");
 
 const output = path.join(root, "dist", "release");
 assert.equal(path.relative(root, output).split(path.sep).join("/"), "dist/release", "Release output escaped the repository");

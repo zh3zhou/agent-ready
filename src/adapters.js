@@ -1,4 +1,25 @@
 import { renderCopilotPathInstructionFiles } from "./render.js";
+import { ADAPTERS } from "./project.js";
+
+export function normalizeAdapters(value, fallback = ADAPTERS) {
+  const raw = value === undefined || value === null
+    ? fallback
+    : typeof value === "string" ? value.split(",") : value;
+  if (!Array.isArray(raw)) {
+    throw new TypeError("Adapters must be an array or a comma-separated string.");
+  }
+  const adapters = raw.map((adapter) => {
+    if (typeof adapter !== "string" || !adapter.trim()) {
+      throw new TypeError("Adapter targets must be non-empty strings.");
+    }
+    return adapter.trim();
+  });
+  const unknown = [...new Set(adapters.filter((adapter) => !ADAPTERS.includes(adapter)))];
+  if (unknown.length) {
+    throw new Error(`Unknown adapter target${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}.`);
+  }
+  return [...new Set(adapters)];
+}
 
 export function hasAdapter(project, adapter) {
   return new Set(project?.agentSupport?.adapters ?? []).has(adapter);

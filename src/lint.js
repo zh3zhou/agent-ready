@@ -76,13 +76,13 @@ async function lintAdapters(root, project) {
   for (const relative of adapterFiles) {
     const fullPath = path.join(root, relative);
     if (!pathExists(fullPath)) {
-      diagnostics.push({ severity: "warning", code: "adapter.missing", message: `${relative} is missing. Run "agent-ready generate".` });
+      diagnostics.push({ severity: "error", code: "adapter.missing", message: `${relative} is missing. Run "agent-ready generate".` });
       continue;
     }
     const text = await readText(fullPath);
     const match = text.match(/source_checksum:\s*([a-f0-9]+)/);
     if (!match) {
-      diagnostics.push({ severity: "warning", code: "adapter.checksum.missing", message: `${relative} has no source checksum.` });
+      diagnostics.push({ severity: "error", code: "adapter.checksum.missing", message: `${relative} has no source checksum, so its facts are not traceable to the contract.` });
     } else if (match[1] !== expected) {
       diagnostics.push({ severity: "error", code: "adapter.drift", message: `${relative} source checksum is stale. Run "agent-ready generate".` });
     }
@@ -101,6 +101,42 @@ async function lintDocs(root, project) {
   }
   const text = await readText(agentsPath);
   if (userOwned) diagnostics.push(...await lintUserOwnedAgents(root, text));
+  if (!userOwned && project.agentSupport?.profile === "minimal") {
+    const lineCount = text.split(/\r?\n/).length;
+    const byteCount = Buffer.byteLength(text, "utf8");
+    if (lineCount > 50 || byteCount > 3 * 1024) {
+      diagnostics.push({
+        severity: "error",
+        code: "agents.minimal_budget.exceeded",
+        message: `Minimal AGENTS.md uses ${lineCount} lines and ${byteCount} bytes; the limit is 50 lines and 3072 bytes.`
+      });
+    }
+    const bullets = text.split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^[-*]\s+/.test(line))
+      .map((line) => line.replace(/^[-*]\s+/, "").replace(/\s+/g, " ").toLowerCase());
+    const duplicateRules = [...new Set(bullets.filter((line, index) => bullets.indexOf(line) !== index))];
+    if (duplicateRules.length) {
+      diagnostics.push({
+        severity: "error",
+        code: "agents.rules.duplicate",
+        message: `Minimal AGENTS.md repeats ${duplicateRules.length} rule(s): ${duplicateRules.join("; ")}`
+      });
+    }
+    const genericSections = [
+      "## What Agents Can Help With",
+      "## Agent-Ready Commands",
+      "Agent posture: agent-first",
+      "This file is both an Agent entrypoint and a user service guide"
+    ].filter((phrase) => text.includes(phrase));
+    if (genericSections.length) {
+      diagnostics.push({
+        severity: "error",
+        code: "agents.minimal.generic_content",
+        message: `Minimal AGENTS.md contains generic or self-referential content: ${genericSections.join(", ")}`
+      });
+    }
+  }
   if (text.length > 12000) {
     diagnostics.push({ severity: userOwned ? "info" : "warning", code: "agents.too_long", message: "AGENTS.md is long; move detail into docs/agent." });
   }

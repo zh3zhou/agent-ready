@@ -4,9 +4,13 @@ const JSON_OPTION = option("boolean");
 
 export const COMMAND_REGISTRY = Object.freeze({
   help: command("help", "Show the repository contract command guide.", { help: HELP }),
+  audit: command("audit", "Report verified, conflicting, and unknown repository facts without writing files.", {
+    path: PATH, help: HELP, json: JSON_OPTION, format: option("string"), out: option("string"), compact: option("boolean")
+  }, { positional: "legacy-path" }),
   scan: command("scan", "Inspect repository entrypoints, commands, and boundaries.", { path: PATH, help: HELP, json: JSON_OPTION }, { positional: "legacy-path" }),
   init: command("init", "Create the core repository contract and generated adapters.", {
     path: PATH, help: HELP, json: JSON_OPTION, force: option("boolean"),
+    preview: option("boolean"), profile: option("string"), adapters: option("string"),
     "preserve-agents": option("boolean", { aliases: ["preserveAgents"] }),
     "with-lab": option("boolean", { aliases: ["withLab"] }),
     "with-runtime": option("boolean", { aliases: ["withRuntime"] })
@@ -204,11 +208,12 @@ export function parseRuntimeCommandArgs(argv) {
 export function renderCoreHelp() {
   return `agent-ready
 
-Content-neutral repository contracts for coding agents and humans.
+Verified repository facts compiled into minimal contracts for coding agents.
 
 Usage:
+  agent-ready audit [--format text|json|markdown] [--compact] [--out <file>] [--path <repo>]
   agent-ready scan [--json] [--path <repo>]
-  agent-ready init [--with-lab] [--with-runtime] [--preserve-agents|--force] [--path <repo>]
+  agent-ready init [--preview] [--profile minimal|complete] [--adapters agents,claude,...] [--preserve-agents|--force] [--path <repo>]
   agent-ready generate [--path <repo>]
   agent-ready doctor [--strict] [--json] [--out <report.md|report.json>] [--path <repo>]
   agent-ready optimize --plan [--agent] [--only <category>] [--json] [--out <plan.md|plan.json>] [--path <repo>]

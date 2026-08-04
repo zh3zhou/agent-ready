@@ -3,6 +3,7 @@ import { PROJECT_FILE, pathExists, readText, writeJsonFile } from "./fs-utils.js
 import { parseStructuredText } from "./structured-config.js";
 
 export const ADAPTERS = ["agents", "claude", "gemini", "copilot", "cline", "aider"];
+export const GENERATION_PROFILES = ["minimal", "complete"];
 
 const LEGACY_LAB_CONFIG_KEYS = ["suite", "path", "goldenTraces", "agentTraces"];
 
@@ -34,6 +35,20 @@ export function validateProject(project) {
     diagnostics.push(...validateRequiredString(project.project, "name", "project.name"));
     diagnostics.push(...validateRequiredString(project.project, "type", "project.type"));
     diagnostics.push(...validateRequiredString(project.project, "summary", "project.summary"));
+    for (const field of ["name", "type", "summary", "primaryLanguage"]) {
+      if (project.project[field] !== undefined && !isSafeInlineContractString(project.project[field])) {
+        diagnostics.push(error(`project.${field}.unsafe`, `project.${field} must be a safe single-line string.`));
+      }
+    }
+    if (project.project.entrypoints !== undefined && (
+      !Array.isArray(project.project.entrypoints)
+      || project.project.entrypoints.some((entrypoint) => !isSafeRepositoryEntrypoint(entrypoint))
+    )) {
+      diagnostics.push(error(
+        "project.entrypoints.invalid",
+        "project.entrypoints must contain safe, non-empty repository-relative paths without control characters, backticks, or parent traversal."
+      ));
+    }
   }
   diagnostics.push(...validateEnvironment(project.environment));
   diagnostics.push(...validateCommands(project.commands));
@@ -66,8 +81,8 @@ function validateCommands(commands) {
   }
   const diagnostics = [];
   for (const [id, command] of Object.entries(commands)) {
-    if (command !== null && typeof command !== "string") {
-      diagnostics.push(error("commands.command.invalid", `commands.${id} must be a string or null.`));
+    if (command !== null && (typeof command !== "string" || !isSafeInlineContractString(command))) {
+      diagnostics.push(error("commands.command.invalid", `commands.${id} must be a safe single-line string or null.`));
     }
   }
   return diagnostics;
@@ -106,6 +121,12 @@ function validateRequiredCommands(validation) {
     }
     diagnostics.push(...validateRequiredString(item, "id", "validation.required.id", `${prefix}.id`));
     diagnostics.push(...validateRequiredString(item, "command", "validation.required.command", `${prefix}.command`));
+    if (typeof item.id === "string" && !isSafeInlineContractString(item.id)) {
+      diagnostics.push(error("validation.required.id.unsafe", `${prefix}.id must be a safe single-line string.`));
+    }
+    if (typeof item.command === "string" && !isSafeInlineContractString(item.command)) {
+      diagnostics.push(error("validation.required.command.unsafe", `${prefix}.command must be a safe single-line string.`));
+    }
     if (typeof item.id === "string" && item.id.trim()) {
       if (ids.has(item.id)) diagnostics.push(error("validation.required.id.duplicate", `validation.required id must be unique: ${item.id}.`));
       ids.add(item.id);
@@ -120,8 +141,8 @@ function validateRules(rules) {
   }
   const diagnostics = [];
   for (const key of ["facts", "prohibitions"]) {
-    if (!Array.isArray(rules[key]) || rules[key].some((item) => typeof item !== "string")) {
-      diagnostics.push(error(`rules.${key}.invalid`, `rules.${key} must be an array of strings.`));
+    if (!Array.isArray(rules[key]) || rules[key].some((item) => !isSafeInlineContractString(item))) {
+      diagnostics.push(error(`rules.${key}.invalid`, `rules.${key} must be an array of safe single-line strings.`));
     }
   }
   if (!Array.isArray(rules.pathRules)) {
@@ -132,10 +153,13 @@ function validateRules(rules) {
         diagnostics.push(error("rules.pathRules.item.invalid", `rules.pathRules[${index}] must be an object.`));
         return;
       }
-      if (!Array.isArray(item.paths) || item.paths.some((entry) => typeof entry !== "string")) {
-        diagnostics.push(error("rules.pathRules.paths.invalid", `rules.pathRules[${index}].paths must be an array of strings.`));
+      if (!Array.isArray(item.paths) || item.paths.some((entry) => !isSafeInlineContractString(entry))) {
+        diagnostics.push(error("rules.pathRules.paths.invalid", `rules.pathRules[${index}].paths must be an array of safe single-line strings.`));
       }
       diagnostics.push(...validateRequiredString(item, "guidance", "rules.pathRules.guidance", `rules.pathRules[${index}].guidance`));
+      if (typeof item.guidance === "string" && !isSafeInlineContractString(item.guidance)) {
+        diagnostics.push(error("rules.pathRules.guidance.unsafe", `rules.pathRules[${index}].guidance must be a safe single-line string.`));
+      }
     });
   }
   return diagnostics;
@@ -148,8 +172,8 @@ function validatePaths(paths) {
   const diagnostics = [];
   for (const key of ["generated", "readonly", "sensitive"]) {
     const value = paths[key];
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-      diagnostics.push(error(`paths.${key}.invalid`, `paths.${key} must be an array of strings.`));
+    if (!Array.isArray(value) || value.some((item) => !isSafeInlineContractString(item))) {
+      diagnostics.push(error(`paths.${key}.invalid`, `paths.${key} must be an array of safe single-line strings.`));
     }
   }
   return diagnostics;
@@ -160,6 +184,12 @@ function validateAgentSupport(agentSupport) {
     return [error("agentSupport.invalid", "agentSupport section is required and must be an object.")];
   }
   const diagnostics = validateRequiredString(agentSupport, "defaultMode", "agentSupport.defaultMode");
+  if (agentSupport.profile !== undefined && !GENERATION_PROFILES.includes(agentSupport.profile)) {
+    diagnostics.push(error(
+      "agentSupport.profile.invalid",
+      'agentSupport.profile must be either "minimal" or "complete" when present.'
+    ));
+  }
   if (agentSupport.agentsOwnership !== undefined && !["managed", "user"].includes(agentSupport.agentsOwnership)) {
     diagnostics.push(error(
       "agentSupport.agentsOwnership.invalid",
@@ -487,14 +517,20 @@ export function enableAgentRuntime(project) {
 }
 
 export function defaultProjectFromScan(scan, options = {}) {
-  const packageManager = scan.packageManager?.name ?? "npm";
-  const runner = ["pnpm", "yarn", "bun"].includes(packageManager) ? packageManager : "npm";
-  const runPrefix = ["npm", "bun"].includes(runner) ? `${runner} run` : runner;
+  const profile = normalizeGenerationProfile(options.profile);
+  const packageManagerConfirmed = hasConfirmedPackageManager(scan);
+  const packageManager = profile === "minimal" && !packageManagerConfirmed
+    ? "unknown"
+    : scan.packageManager?.name ?? "npm";
+  const runner = packageManager === "unknown"
+    ? null
+    : ["pnpm", "yarn", "bun"].includes(packageManager) ? packageManager : "npm";
+  const runPrefix = runner ? (["npm", "bun"].includes(runner) ? `${runner} run` : runner) : null;
   const scripts = scan.packageJson?.scripts ?? {};
+  const entrypoints = confirmedEntrypoints(scan.packageJson);
 
   const generatedPaths = [...new Set([
-    "dist/**",
-    "coverage/**",
+    ...(profile === "complete" ? ["dist/**", "coverage/**"] : []),
     ...(options.withLab === true ? [".agent/evals/fixtures/**"] : []),
     ...(scan.generatedPathHints ?? [])
   ])];
@@ -505,40 +541,51 @@ export function defaultProjectFromScan(scan, options = {}) {
       name: scan.packageJson?.name ?? scan.rootName ?? "agent-ready-project",
       type: scan.repoType ?? "app",
       summary: "Agent-ready repository contract generated from local scan.",
-      primaryLanguage: scan.hasTypeScript ? "typescript" : "javascript"
+      primaryLanguage: scan.hasTypeScript ? "typescript" : "javascript",
+      ...(profile === "minimal" && entrypoints.length ? { entrypoints } : {})
     },
     environment: {
       packageManager,
-      runtime: {
+      runtime: profile === "minimal" && !scan.nodeVersion ? {} : {
         node: scan.nodeVersion ?? ">=20"
       }
     },
     commands: {
-      install: `${runner} install`,
-      build: scripts.build ? `${runPrefix} build` : null,
-      lint: scripts.lint ? `${runPrefix} lint` : null,
-      typecheck: scripts.typecheck ? `${runPrefix} typecheck` : null,
-      test: scripts.test ? `${runPrefix} test` : null,
-      smoke: scripts.dogfood ? `${runPrefix} dogfood` : scripts.verify ? `${runPrefix} verify` : null
+      install: runner ? `${runner} install` : null,
+      build: scripts.build && runPrefix ? `${runPrefix} build` : null,
+      lint: scripts.lint && runPrefix ? `${runPrefix} lint` : null,
+      typecheck: scripts.typecheck && runPrefix ? `${runPrefix} typecheck` : null,
+      test: scripts.test && runPrefix ? `${runPrefix} test` : null,
+      smoke: scripts.dogfood && runPrefix ? `${runPrefix} dogfood` : scripts.verify && runPrefix ? `${runPrefix} verify` : null
     },
     validation: {
       required: Object.entries({
-        lint: scripts.lint ? `${runPrefix} lint` : null,
-        test: scripts.test ? `${runPrefix} test` : null
+        lint: scripts.lint && runPrefix ? `${runPrefix} lint` : null,
+        test: scripts.test && runPrefix ? `${runPrefix} test` : null
       }).filter(([, command]) => Boolean(command)).map(([id, command]) => ({ id, command })),
       localToCiMap: []
     },
     paths: {
       generated: generatedPaths,
-      readonly: ["node_modules/**"],
-      sensitive: [".env*", ".github/workflows/**"]
+      readonly: profile === "minimal"
+        ? (scan.packageJson ? ["node_modules/**"] : [])
+        : ["node_modules/**"],
+      sensitive: profile === "minimal"
+        ? [
+            ...(scan.envFiles?.some((file) => !file.includes("/")) ? [".env*"] : []),
+            ...(scan.envFiles?.some((file) => file.includes("/")) ? ["**/.env*"] : []),
+            ...(scan.hasGitHubActions ? [".github/workflows/**"] : [])
+          ]
+        : [".env*", ".github/workflows/**"]
     },
     rules: {
-      facts: [
-        `Use ${packageManager} for package management.`,
-        "Prefer deterministic CLI commands over ad hoc shell exploration."
-      ],
-      prohibitions: [
+      facts: profile === "minimal"
+        ? (packageManagerConfirmed ? [`Use ${packageManager} for package management.`] : [])
+        : [
+            `Use ${packageManager} for package management.`,
+            "Prefer deterministic CLI commands over ad hoc shell exploration."
+          ],
+      prohibitions: profile === "minimal" ? [] : [
         "Do not edit generated files unless explicitly requested.",
         "Do not read or print secrets from .env files."
       ],
@@ -550,6 +597,7 @@ export function defaultProjectFromScan(scan, options = {}) {
     agentSupport: {
       defaultMode: "agent-first-cli-compatible",
       agentsOwnership: "managed",
+      profile,
       adapters: ADAPTERS
     },
     evals: {
@@ -559,6 +607,58 @@ export function defaultProjectFromScan(scan, options = {}) {
     }
   };
   return options.withRuntime === true ? enableAgentRuntime(project) : project;
+}
+
+export function normalizeGenerationProfile(value, fallback = "complete") {
+  const profile = value ?? fallback;
+  if (!GENERATION_PROFILES.includes(profile)) {
+    throw new Error(`Unknown generation profile: ${profile}. Expected one of: ${GENERATION_PROFILES.join(", ")}.`);
+  }
+  return profile;
+}
+
+function confirmedEntrypoints(packageJson) {
+  const entrypoints = [];
+  const bin = packageJson?.bin;
+  if (typeof bin === "string" && bin.trim()) entrypoints.push(bin.trim());
+  if (bin && typeof bin === "object" && !Array.isArray(bin)) {
+    for (const value of Object.values(bin)) {
+      if (typeof value === "string" && value.trim()) entrypoints.push(value.trim());
+    }
+  }
+  for (const key of ["main", "module"]) {
+    const value = packageJson?.[key];
+    if (typeof value === "string" && value.trim()) entrypoints.push(value.trim());
+  }
+  return [...new Set(entrypoints.filter(isSafeRepositoryEntrypoint))];
+}
+
+function isSafeRepositoryEntrypoint(value) {
+  if (!isSafeInlineContractString(value)) return false;
+  if (value !== value.trim()) return false;
+  const normalized = value.trim().replace(/\\/g, "/");
+  if (!normalized || path.posix.isAbsolute(normalized) || /^[A-Za-z]:\//.test(normalized)) return false;
+  return !normalized.split("/").includes("..");
+}
+
+function isSafeInlineContractString(value) {
+  return typeof value === "string" && Boolean(value.trim()) && !/[`\u0000-\u001f\u007f]/.test(value);
+}
+
+function hasConfirmedPackageManager(scan) {
+  const source = scan.packageManager?.source;
+  if (!scan.packageManager?.name || !source || source === "default") return false;
+  const declared = typeof scan.packageJson?.packageManager === "string"
+    ? scan.packageJson.packageManager.split("@")[0]
+    : null;
+  const lockManagers = [...new Set((scan.lockfiles ?? (scan.lockfile ? [scan.lockfile] : []))
+    .map((file) => file.startsWith("pnpm") ? "pnpm"
+      : file.startsWith("yarn") ? "yarn"
+        : file.startsWith("package-lock") ? "npm"
+          : file.startsWith("bun") ? "bun" : null)
+    .filter(Boolean))];
+  if (lockManagers.length > 1) return false;
+  return !(declared && lockManagers[0] && declared !== lockManagers[0]);
 }
 
 export function projectChecksum(project) {

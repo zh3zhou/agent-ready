@@ -1,9 +1,9 @@
 {
   "name": "agent-ready",
-  "version": "0.5.0",
+  "version": "0.6.0-development-preview.0",
   "private": true,
   "type": "module",
-  "description": "Repository contracts, validation rules, and path boundaries that coding agents and humans can follow.",
+  "description": "Compile verified repository facts into minimal, drift-checked contracts for coding agents.",
   "bin": {
     "agent-ready": "./bin/agent-ready.js"
   },
@@ -31,6 +31,7 @@
     "pilot:product": "node scripts/product-pilot.mjs",
     "pilot:product:review": "node scripts/product-pilot-review.mjs",
     "benchmark:dual:audit": "node scripts/benchmark-dual-track-audit.mjs",
+    "audit": "node bin/agent-ready.js audit --format json",
     "scan": "node bin/agent-ready.js scan --json",
     "lint": "node bin/agent-ready.js lint",
     "verify": "node bin/agent-ready.js verify --dry-run",
@@ -103,21 +104,24 @@
   },
   "files": [
     "LICENSE",
+    "SECURITY.md",
     "README.zh-CN.md",
     "bin/",
     "src/",
     "schema/",
     "fixtures/repositories/",
+    "docs/research/",
     "docs/agent/runtime.md",
     "docs/agent/task-contracts.md",
     "docs/agent/known-failures.md"
   ],
   "keywords": [
     "agents",
-    "agent-ready",
-    "agent-runtime",
-    "repository",
-    "benchmark",
+    "coding-agents",
+    "agents-md",
+    "repository-context",
+    "repository-contract",
+    "developer-tools",
     "cli"
   ],
   "license": "MIT",

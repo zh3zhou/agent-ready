@@ -26,7 +26,7 @@ export async function checkProject(root, options = {}) {
   const contractValid = !contractFindings.some(blocks);
   const adaptersCurrent = !adapterFindings.some(blocks);
   const validationPlanValid = !validationFindings.some(blocks);
-  const boundariesValid = !boundaryFindings.some(blocks);
+  const boundariesValid = !boundaryFindings.some((finding) => ["error", "warning"].includes(finding.severity));
   const doctorBlockingFindings = doctor.findings.filter(blocks).length;
   const manifestPresent = pathExists(path.join(root, ".agent/evals/manifest.json"));
   const enabled = isLabEnabled(project);

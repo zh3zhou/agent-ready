@@ -1,10 +1,13 @@
 import { checksum, stableStringify } from "./fs-utils.js";
+import { normalizeGenerationProfile } from "./project.js";
 
 export function sourceChecksum(project) {
   return checksum(stableStringify(project));
 }
 
-export function renderAgents(project) {
+export function renderAgents(project, options = {}) {
+  const profile = normalizeGenerationProfile(options.profile, project.agentSupport?.profile ?? "complete");
+  if (profile === "minimal") return renderMinimalAgentContract(project, "agents", "# AGENTS.md");
   const commands = commandList(project);
   if (project.evals?.enabled === false) {
     return `${generatedHeader(project, "agents")}# AGENTS.md
@@ -228,7 +231,10 @@ ${project.agentRuntime?.enabled === true ? "- Agent Runtime: `docs/agent/runtime
   return productFirst.replace(/\n## Agent-Ready Commands[\s\S]*$/, compactCommands);
 }
 
-export function renderClaude(project) {
+export function renderClaude(project, options = {}) {
+  if (selectedProfile(project, options) === "minimal") {
+    return renderMinimalAgentContract(project, "claude", "# CLAUDE.md");
+  }
   return generatedHeader(project, "claude") + `# CLAUDE.md
 
 Read @AGENTS.md first. This file adapts the shared project contract for Claude-style memory loading.
@@ -240,7 +246,10 @@ ${project.evals?.enabled === false ? "" : "- Use laboratory assets only when the
 `;
 }
 
-export function renderGemini(project) {
+export function renderGemini(project, options = {}) {
+  if (selectedProfile(project, options) === "minimal") {
+    return renderMinimalAgentContract(project, "gemini", "# GEMINI.md");
+  }
   return generatedHeader(project, "gemini") + `# GEMINI.md
 
 Use AGENTS.md as the shared project entrypoint.
@@ -252,7 +261,10 @@ ${project.evals?.enabled === false ? "" : "- Use `.agent/evals/manifest.json` wh
 `;
 }
 
-export function renderCopilot(project) {
+export function renderCopilot(project, options = {}) {
+  if (selectedProfile(project, options) === "minimal") {
+    return renderMinimalAgentContract(project, "copilot", "# GitHub Copilot Instructions");
+  }
   return generatedHeader(project, "copilot") + `# GitHub Copilot Instructions
 
 This repository is agent-first and CLI-compatible.
@@ -265,7 +277,10 @@ ${project.evals?.enabled === false ? "" : "- Use `agent-ready lab help` for the 
 `;
 }
 
-export function renderCline(project) {
+export function renderCline(project, options = {}) {
+  if (selectedProfile(project, options) === "minimal") {
+    return renderMinimalAgentContract(project, "cline", "# Cline Rules");
+  }
   const labDisabled = project.evals?.enabled === false;
   return generatedHeader(project, "cline") + `# Cline Rules
 
@@ -297,7 +312,9 @@ ${labDisabled ? productPathRuleBullets(project) : pathRuleBullets(project)}
 `;
 }
 
-export function renderAider(project) {
+export function renderAider(project, options = {}) {
+  const profile = selectedProfile(project, options);
+  const selectedAdapters = new Set(options.adapters ?? project.agentSupport?.adapters ?? []);
   const lines = [
     "# generated_by: agent-ready",
     "# adapter_target: aider",
@@ -307,15 +324,65 @@ export function renderAider(project) {
     "# It preloads repo context and records the project test command.",
     "# It does not configure models, API keys, auto-commit, or auto-test.",
     "read:",
-    "  - AGENTS.md",
+    ...(selectedAdapters.has("agents") ? ["  - AGENTS.md"] : []),
     "  - agent.project.yaml",
-    "  - docs/agent/commands.md",
-    "  - docs/agent/validation.md"
+    ...(profile === "complete" ? ["  - docs/agent/commands.md", "  - docs/agent/validation.md"] : [])
   ];
   if (project.commands?.test) {
     lines.push(`test-cmd: ${JSON.stringify(project.commands.test)}`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+function selectedProfile(project, options) {
+  return normalizeGenerationProfile(options.profile, project.agentSupport?.profile ?? "complete");
+}
+
+function renderMinimalAgentContract(project, target, title) {
+  const validationCommands = new Set((project.validation?.required ?? []).map((item) => item.command));
+  const nativeCommands = Object.entries(project.commands ?? {})
+    .filter(([, command]) => Boolean(command) && !validationCommands.has(command));
+  const entrypoints = project.project?.entrypoints ?? [];
+  const sections = [
+    generatedHeader(project, target).trimEnd(),
+    title,
+    "",
+    "## Contract",
+    "- Source of truth: `agent.project.yaml`.",
+    ...(entrypoints.length ? entrypoints.map((entrypoint) => `- Entrypoint: ${markdownCode(entrypoint)}.`) : []),
+    ...(nativeCommands.length ? ["", "## Native Commands", ...nativeCommands.map(([id, command]) => `- ${safeInlineText(id)}: ${markdownCode(command)}`)] : []),
+    ...((project.validation?.required ?? []).length
+      ? ["", "## Required Verification", ...(project.validation.required.map((item) => `- ${safeInlineText(item.id)}: ${markdownCode(item.command)}`))]
+      : []),
+    "",
+    "## Path Boundaries",
+    ...minimalPathLines(project),
+    ...((project.rules?.prohibitions ?? []).length
+      ? ["", "## Project-Specific Prohibitions", ...project.rules.prohibitions.map((item) => `- ${safeInlineText(item)}`)]
+      : [])
+  ];
+  return `${sections.join("\n")}\n`;
+}
+
+function minimalPathLines(project) {
+  const lines = [];
+  for (const [label, key] of [["Generated", "generated"], ["Readonly", "readonly"], ["Sensitive", "sensitive"]]) {
+    const values = project.paths?.[key] ?? [];
+    if (values.length) lines.push(`- ${label}: ${values.map(markdownCode).join(", ")}`);
+  }
+  return lines.length ? lines : ["- No path boundaries configured."];
+}
+
+function safeInlineText(value) {
+  return String(value).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function markdownCode(value) {
+  const text = safeInlineText(value);
+  const longestRun = Math.max(0, ...[...text.matchAll(/`+/g)].map((match) => match[0].length));
+  const fence = "`".repeat(longestRun + 1);
+  const padding = text.startsWith("`") || text.endsWith("`") ? " " : "";
+  return `${fence}${padding}${text}${padding}${fence}`;
 }
 
 export function renderCopilotPathInstructionFiles(project) {

@@ -6,6 +6,7 @@ export async function scanRepository(root) {
   const files = await listFiles(root);
   const packageJsonPath = path.join(root, "package.json");
   const packageJson = pathExists(packageJsonPath) ? await readJson(packageJsonPath) : null;
+  const lockfiles = detectLockfiles(files);
   const lockfile = detectLockfile(files);
   const packageManager = detectPackageManager(packageJson, lockfile);
   const existingAgentFiles = files.filter((file) => [
@@ -19,13 +20,30 @@ export async function scanRepository(root) {
     || (file.startsWith(".github/instructions/") && file.endsWith(".instructions.md"))
     || (file.startsWith(".clinerules/") && (file.endsWith(".md") || file.endsWith(".txt"))));
   const ci = files.filter((file) => file.startsWith(".github/workflows/") && (file.endsWith(".yml") || file.endsWith(".yaml")));
-  const generatedPathHints = detectGeneratedPaths(files);
+  const generatedPathEvidence = detectGeneratedPathEvidence(files);
+  const generatedPathHints = generatedPathEvidence.map((item) => item.pattern);
+  const envFiles = files.filter((file) => /(?:^|\/)\.env(?:\.|$)/.test(file));
   const readme = files.find((file) => /^readme\.md$/i.test(file));
   const readmeText = readme ? await readText(path.join(root, readme)).catch(() => "") : "";
   const ciCommandHints = [];
+  const ciCommandEvidence = [];
   for (const workflow of ci) {
     const workflowText = await readText(path.join(root, workflow)).catch(() => "");
-    ciCommandHints.push(...extractCommandHints(workflowText));
+    for (const command of extractCommandHints(workflowText)) {
+      ciCommandHints.push(command);
+      ciCommandEvidence.push({ command, path: workflow });
+    }
+  }
+  const readmeCommandHints = extractCommandHints(readmeText).slice(0, 20);
+  const readmeCommandEvidence = readme
+    ? readmeCommandHints.map((command) => ({ command, path: readme }))
+    : [];
+  const agentCommandEvidence = [];
+  for (const agentFile of existingAgentFiles) {
+    const agentText = await readText(path.join(root, agentFile)).catch(() => "");
+    for (const command of extractCommandHints(agentText).slice(0, 50)) {
+      agentCommandEvidence.push({ command, path: agentFile });
+    }
   }
   const scripts = packageJson?.scripts ?? {};
   const score = readinessScore({ packageJson, lockfile, scripts, existingAgentFiles, ci, readmeText });
@@ -38,30 +56,47 @@ export async function scanRepository(root) {
     packageJson,
     packageManager,
     lockfile,
+    lockfiles,
     hasTypeScript: files.includes("tsconfig.json") || files.some((file) => file.endsWith(".ts")),
     hasGitHubActions: ci.length > 0,
     ciWorkflows: ci,
     ciCommandHints,
+    ciCommandEvidence,
     generatedPathHints,
+    generatedPathEvidence,
+    envFiles,
+    hasEnvFiles: envFiles.length > 0,
     existingAgentFiles,
     readme,
-    readmeCommandHints: extractCommandHints(readmeText).slice(0, 20),
+    readmeCommandHints,
+    readmeCommandEvidence,
+    agentCommandEvidence,
     nodeVersion: packageJson?.engines?.node ?? null,
     score
   };
 }
 
-function detectGeneratedPaths(files) {
-  const directories = new Set();
+function detectGeneratedPathEvidence(files) {
+  const directories = new Map();
   for (const file of files) {
     const parts = file.split("/");
     for (let index = 0; index < parts.length - 1; index += 1) {
       if (["generated", "__generated__"].includes(parts[index])) {
-        directories.add(`${parts.slice(0, index + 1).join("/")}/**`);
+        const pattern = `${parts.slice(0, index + 1).join("/")}/**`;
+        const examples = directories.get(pattern) ?? [];
+        if (examples.length < 3) examples.push(file);
+        directories.set(pattern, examples);
       }
     }
   }
-  return [...directories].sort();
+  return [...directories.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([pattern, examples]) => ({ pattern, examples }));
+}
+
+function detectLockfiles(files) {
+  return ["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "bun.lockb", "bun.lock"]
+    .filter((file) => files.includes(file));
 }
 
 function detectLockfile(files) {

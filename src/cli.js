@@ -1,6 +1,7 @@
 import path from "node:path";
 import { parseProductCommandArgs, parseRuntimeCommandArgs, renderCoreHelp, renderRuntimeHelp, resolveCommand } from "./command-registry.js";
-import { generateProject, initProject } from "./generate.js";
+import { pathExists, writeTextFile } from "./fs-utils.js";
+import { generateProject, initProject, planProjectInitialization } from "./generate.js";
 import { doctorProject } from "./doctor.js";
 import { lintProject, summarizeDiagnostics } from "./lint.js";
 import { optimizeProject, optimizeProjectWithAgent } from "./optimize.js";
@@ -8,6 +9,7 @@ import { isLabEnabled, loadProject } from "./project.js";
 import { checkProject } from "./product-check.js";
 import { handleRuntime, initializeRuntime } from "./runtime-cli.js";
 import { scanRepository } from "./scan.js";
+import { auditRepository, renderAuditMarkdown, renderAuditText } from "./repository-audit.js";
 import { verifyProject } from "./verify.js";
 
 let labHandlersPromise;
@@ -179,14 +181,55 @@ export async function main(argv) {
     return;
   }
 
+  if (command === "audit") {
+    const result = await auditRepository(root);
+    const format = args.json ? "json" : String(args.format ?? "text").toLowerCase();
+    if (!new Set(["text", "json", "markdown"]).has(format)) {
+      throw new Error("audit --format must be one of: text, json, markdown.");
+    }
+    const rendered = format === "json"
+      ? `${JSON.stringify(result, null, args.compact ? 0 : 2)}\n`
+      : format === "markdown"
+        ? renderAuditMarkdown(result, { compact: Boolean(args.compact) })
+        : renderAuditText(result, { compact: Boolean(args.compact) });
+    if (args.out) {
+      const target = path.resolve(root, args.out);
+      await writeTextFile(target, rendered);
+      console.log(`Audit written: ${target}`);
+    } else {
+      process.stdout.write(rendered);
+    }
+    return;
+  }
+
   if (command === "init") {
     const withRuntime = Boolean(args.withRuntime || args["with-runtime"]);
-    const result = await initProject(root, {
+    const withLab = Boolean(args.withLab || args["with-lab"]);
+    const existingPreservedContract = Boolean(args.preserveAgents || args["preserve-agents"])
+      && pathExists(path.join(root, "agent.project.yaml"));
+    const profile = args.profile ?? (existingPreservedContract ? undefined : withRuntime || withLab ? "complete" : "minimal");
+    const adapters = args.adapters ?? (existingPreservedContract || profile === "complete" ? undefined : "agents");
+    const initOptions = {
       ...args,
-      withLab: Boolean(args.withLab || args["with-lab"]),
-      withRuntime
-    });
-    const response = { project: result.project.project, generated: true, labEnabled: isLabEnabled(result.project) };
+      withLab,
+      withRuntime,
+      ...(profile === undefined ? {} : { profile }),
+      ...(adapters === undefined ? {} : { adapters })
+    };
+    if (args.preview) {
+      const plan = await planProjectInitialization(root, initOptions);
+      if (args.json) output(plan, args);
+      else printInitializationPlan(plan);
+      return;
+    }
+    const result = await initProject(root, initOptions);
+    const response = {
+      project: result.project.project,
+      generated: true,
+      profile: result.project.agentSupport?.profile ?? "complete",
+      adapters: result.project.agentSupport?.adapters ?? [],
+      labEnabled: isLabEnabled(result.project)
+    };
     if (withRuntime) {
       response.runtimeEnabled = true;
       response.runtime = await initializeRuntime(root, { project: result.project, force: Boolean(args.force) });
@@ -1446,6 +1489,31 @@ function printDiagnostics(diagnostics, summary) {
     }
   }
   console.log(`Summary: ${summary.errors} errors, ${summary.warnings} warnings.`);
+}
+
+function printInitializationPlan(plan) {
+  console.log(`Initialization preview: ${plan.mode} (${plan.profile})`);
+  console.log(`Adapters: ${plan.adapters.join(", ") || "none"}`);
+  console.log("Files:");
+  for (const file of plan.files) {
+    const stats = file.stats ? `; ${file.stats.lineCount} lines, ${file.stats.byteCount} bytes` : "";
+    console.log(`- ${file.action} ${file.path} (${file.kind}${stats})`);
+  }
+  for (const removal of plan.removals) console.log(`- remove ${removal.path} (obsolete managed surface)`);
+  if (plan.preservedFiles.length) {
+    console.log("Preserved files:");
+    for (const file of plan.preservedFiles) console.log(`- ${file}`);
+  }
+  if (plan.evidence.length) {
+    console.log("Evidence:");
+    for (const item of plan.evidence) console.log(`- ${item.field}: ${item.source}`);
+  }
+  if (plan.unknowns.length) {
+    console.log("Unknowns omitted from generated facts:");
+    for (const item of plan.unknowns) console.log(`- ${item.field}: ${item.reason}`);
+  }
+  console.log(`Quality: ${plan.quality.generatedFileCount} generated files, ${plan.quality.duplicateRuleCount} duplicate rules, minimal budget ${plan.quality.minimalBudgetPassed ? "passed" : "failed"}.`);
+  console.log("No files were written.");
 }
 
 function labHelpText() {

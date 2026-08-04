@@ -18,6 +18,10 @@ try {
   const pack = JSON.parse(runNpm(["pack", "--json", "--pack-destination", artifacts], root))[0];
   const packageFiles = new Set(pack.files.map((entry) => entry.path));
   assertPackageBoundary(pack, packageFiles);
+  assertReadmeTargets(packageFiles, {
+    "README.md": await readFile(path.join(root, "README.md"), "utf8"),
+    "README.zh-CN.md": await readFile(path.join(root, "README.zh-CN.md"), "utf8")
+  });
 
   const tarball = path.join(artifacts, pack.filename);
   assert.equal(existsSync(tarball), true, "npm pack did not create the expected tarball");
@@ -36,14 +40,15 @@ try {
   assert.equal(existsSync(installedBin), true, "installed CLI entrypoint is missing");
   assert.equal(existsSync(linkedBin), true, "installed package bin link is missing");
   const help = run(process.execPath, [installedBin, "--help"], consumer);
+  assert.match(help, /agent-ready audit/);
   assert.match(help, /agent-ready scan/);
   assert.match(help, /agent-ready runtime/);
   const rootImport = run(process.execPath, [
     "--input-type=module",
     "-e",
-    "import { generateProject, initProject } from 'agent-ready'; console.log(typeof initProject, typeof generateProject);"
+    "import { auditRepository, generateProject, initProject, planProjectInitialization } from 'agent-ready'; console.log(typeof initProject, typeof generateProject, typeof auditRepository, typeof planProjectInitialization);"
   ], consumer);
-  assert.equal(rootImport, "function function");
+  assert.equal(rootImport, "function function function function");
   const runtimeImport = run(process.execPath, [
     "--input-type=module",
     "-e",
@@ -57,6 +62,9 @@ try {
   await writeFile(path.join(productTarget, "AGENTS.md"), userAgents, "utf8");
   const scan = runCli(installedBin, productTarget, ["scan", "--path", productTarget, "--json"]);
   assert.equal(scan.packageJson.name, "package-product-target");
+  const audit = runCli(installedBin, productTarget, ["audit", "--path", productTarget, "--format", "json"]);
+  assert.equal(audit.kind, "agent-ready-repository-audit");
+  assert.equal(Object.hasOwn(audit, "score"), false);
   const apiInit = JSON.parse(run(process.execPath, [
     "--input-type=module",
     "-e",
@@ -131,6 +139,7 @@ try {
 function assertPackageBoundary(pack, files) {
   for (const required of [
     "LICENSE",
+    "SECURITY.md",
     "package.json",
     "README.md",
     "README.zh-CN.md",
@@ -155,15 +164,27 @@ function assertPackageBoundary(pack, files) {
     || file === "LICENSE"
     || file === "README.md"
     || file === "README.zh-CN.md"
+    || file === "SECURITY.md"
     || file.startsWith("bin/")
     || file.startsWith("src/")
     || file.startsWith("schema/")
     || file.startsWith("fixtures/repositories/")
+    || file.startsWith("docs/research/")
     || allowedDocs.has(file)
   ));
   assert.deepEqual(unexpected, [], `package contains files outside the release allowlist: ${unexpected.join(", ")}`);
   assert.ok(pack.entryCount <= 130, `package entry count is unexpectedly high: ${pack.entryCount}`);
   assert.ok(pack.unpackedSize <= 2 * 1024 * 1024, `package is unexpectedly large: ${pack.unpackedSize}`);
+}
+
+function assertReadmeTargets(files, readmes) {
+  for (const [readme, contents] of Object.entries(readmes)) {
+    for (const match of contents.matchAll(/\]\((\.\/[^)#?]+)(?:[?#][^)]*)?\)/g)) {
+      const target = match[1].replace(/^\.\//, "").replace(/\/$/, "");
+      const present = files.has(target) || [...files].some((file) => file.startsWith(`${target}/`));
+      assert.equal(present, true, `${readme} links to a path missing from the npm package: ${match[1]}`);
+    }
+  }
 }
 
 async function createTargetProject(directory, name) {

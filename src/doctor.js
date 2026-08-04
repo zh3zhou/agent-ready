@@ -255,7 +255,7 @@ function classifyLintFinding(id) {
   if (id.startsWith("adapter.") || id === "agents.missing" || id.startsWith("agentSupport.adapters")) {
     return findingMeta("adapters", "generated adapters", "Regenerate enabled adapter surfaces from a valid contract, preserving user-owned files.", "adapters");
   }
-  if (id === "agents.too_long" || id === "rule.vague") {
+  if (id === "agents.too_long" || id === "rule.vague" || id.startsWith("agents.minimal") || id.startsWith("agents.rules")) {
     return findingMeta("agent usability", "AGENTS.md", "Make agent instructions concise, concrete, and directly executable.", "docs");
   }
   if (id.startsWith("paths.") || id.startsWith("rules.")) {
@@ -436,7 +436,19 @@ function addBoundaryFindings(findings, scan, project) {
       "boundaries"
     ));
   }
-  if (Array.isArray(project.rules?.prohibitions) && !project.rules.prohibitions.length) {
+  const uncoveredEnvFiles = stringArray(scan.envFiles).filter((file) => !sensitive.some((pattern) => envPatternCovers(pattern, file)));
+  if (uncoveredEnvFiles.length) {
+    findings.push(createFinding(
+      "boundaries.env.unprotected",
+      "warning",
+      "boundaries",
+      "agent.project.yaml#paths.sensitive",
+      [`Sensitive environment files are not covered by paths.sensitive: ${uncoveredEnvFiles.join(", ")}.`],
+      "Cover root .env* and nested **/.env* files so future reads and changes require explicit review and approval.",
+      "boundaries"
+    ));
+  }
+  if (project.agentSupport?.profile !== "minimal" && Array.isArray(project.rules?.prohibitions) && !project.rules.prohibitions.length) {
     findings.push(createFinding(
       "boundaries.prohibitions.empty",
       "warning",
@@ -522,6 +534,13 @@ function pathPatternCovers(pattern, target) {
   const targetBase = normalizedTarget.replace(/\/\*\*$/, "");
   return normalizedPattern.endsWith("/**")
     && (targetBase === patternBase || targetBase.startsWith(`${patternBase}/`));
+}
+
+function envPatternCovers(pattern, target) {
+  const normalizedPattern = normalizeRelativePath(pattern);
+  const normalizedTarget = normalizeRelativePath(target);
+  if (normalizedPattern === normalizedTarget || normalizedPattern === "**/.env*") return true;
+  return normalizedPattern === ".env*" && !normalizedTarget.includes("/") && /^\.env(?:\.|$)/.test(normalizedTarget);
 }
 
 function normalizeRelativePath(value) {

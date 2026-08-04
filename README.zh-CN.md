@@ -1,163 +1,201 @@
 # agent-ready
 
-> 构建任何东西，同时让代码仓库始终对 Agent 清晰可读。
+> 把经过验证的仓库事实编译成最小、可追溯、可检测漂移的 Agent 工作契约。
 
-[English](./README.md)
+[English README](./README.md)
 
-`agent-ready` 让代码项目的工程协作面保持明确：真实入口、可运行命令、验证规则、路径边界，以及 Agent 指令的所有权。它不会替你决定要做什么，也不会引导产品、功能或架构选择。
+`agent-ready` 是面向 JavaScript/TypeScript 仓库维护者的本地 CLI。它从仓库已经声明的配置中识别命令和边界，以文件位置说明证据，暴露冲突与未知项，并且可以在不猜测缺失事实的前提下生成短小的 `AGENTS.md`。
 
-项目提供两条入口：
+> **Development Preview — `0.6.0-development-preview.0`**
+>
+> 只读审计、零写入预览、最小契约、所有权检查和漂移检测已经实现。竞品人工评审和正式 Agent Pilot 尚未完成，因此目前不声称优于其他工具，也不声称能提高 coding Agent 的任务成功率。本预览只从源码提供，不是 npm 正式发布。
 
-- **开始一个新的 Codex 代码项目：**安装 `bootstrap-agent-friendly-project` Skill。它会在仓库成形过程中，安静地维护根 `AGENTS.md` 中一小段基于事实的契约。
-- **维护逐渐成熟的 JavaScript/TypeScript 仓库：**使用 CLI 扫描仓库、生成适配器、诊断漂移，并运行仓库声明的验证。
+## 写入前先查看证据
 
-Skill 对项目内容和编程语言保持中立。v0.5 CLI 的扫描范围有意更窄：它理解 JavaScript/TypeScript 仓库中的 npm、pnpm、Yarn 和 Bun 证据，不声称普遍支持 Python、Rust 或任意多语言项目。
+```sh
+node ./bin/agent-ready.js audit --compact --path ../your-project
+```
 
-## 最好的使用方法：直接告诉 Agent
-
-用户不需要先记住所有 CLI 命令。安装 Skill 后，在项目目录中新建一个 Codex 任务，直接说：
+来自固定 Chalk 演示的真实输出节选：
 
 ```text
-读取这个仓库的内容和 AGENTS.md，先为我介绍项目，然后使用仓库原生的命令在本机安装并运行它。修改文件前，说明项目入口、验证命令、生成路径、只读路径、敏感路径，以及仍未确认的事实。未经我明确批准，不要执行外部或生产环境部署。
+Repository evidence audit: chalk
+Type: library | Files scanned: 34
+
+Confirmed (5)
+- Package manifest: package.json
+- Package name: chalk
+- Package script: test: xo && c8 ava && tsd
+- Declared entrypoints: {"main":"./source/index.js","exports":"./source/index.js"}
+
+Conflicts (0)
+- None
+
+Unknown (4)
+- No package-manager declaration or lockfile was found; a default package manager was not inferred.
+
+Top actions (4)
+1. [high/low friction] Declare the package manager
 ```
 
-这个项目最好的使用方法，就是和 Agent 说：**“读取内容，为我介绍，部署项目。”** 这里的“部署”默认指在本机安装和运行项目；发布、生产写入、凭据、付费操作和外部服务仍然需要用户明确决定。
+`audit` 可以在仓库初始化前运行，默认不写文件。它输出 `confirmed`、`conflicted`、`unknown`、证据位置和排序后的建议，不输出全局 readiness 总分。
 
-Skill 或 CLI 不会自行优化产品策略，也不会自动重写项目架构。它优化的是仓库与 Agent 之间的工程接口：
+## 试用 Development Preview
 
-- **任意语言的新项目：**Skill 在项目成形时，只记录已确认的目标、入口、原生命令、确定性验证和路径边界。
-- **逐渐成熟的 JS/TS 项目：**CLI 还能识别包管理器与 scripts 证据、生成受管适配器、诊断漂移、给出只读优化计划，并检查声明的契约。
-- **Python、Rust、Go、数据或文档项目：**Skill 可以用语言中立的方式维护早期项目入口；具体实现仍由项目指令和语言原生工具完成。v0.5 CLI 不声称支持这些技术栈的成熟项目扫描。
-- **所有适用路径：**Agent 减少对命令和结构的猜测，避开生成或敏感文件，运行仓库自己的验证，并为下一次任务留下可复用证据。
-
-成功的含义是：Agent 找到正确入口、使用正确命令、遵守声明边界、执行真实验证，并报告剩余不确定性；它不意味着每次代码修改都会自动正确。
-
-## 用 Codex Skill 开始新项目
-
-以下方式只下载并解压最新 Skill，不执行下载的代码。
-
-### PowerShell
-
-```powershell
-$archive = Join-Path $env:TEMP "bootstrap-agent-friendly-project.zip"
-$codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
-$skills = Join-Path $codexHome "skills"
-New-Item -ItemType Directory -Force -Path $skills | Out-Null
-Invoke-WebRequest `
-  https://github.com/zh3zhou/agent-ready/releases/latest/download/bootstrap-agent-friendly-project.zip `
-  -OutFile $archive
-Expand-Archive -LiteralPath $archive -DestinationPath $skills -Force
-```
-
-### macOS 或 Linux
+要求 Node.js 20+，以及带 npm、pnpm、Yarn 或 Bun 证据的 JavaScript/TypeScript 仓库。
 
 ```sh
-archive="${TMPDIR:-/tmp}/bootstrap-agent-friendly-project.zip"
-skills="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$skills"
-curl -fL \
-  https://github.com/zh3zhou/agent-ready/releases/latest/download/bootstrap-agent-friendly-project.zip \
-  -o "$archive"
-unzip -o "$archive" -d "$skills"
+git clone --branch preview/v0.6 --single-branch https://github.com/zh3zhou/agent-ready.git
+cd agent-ready
+npm ci
+node ./bin/agent-ready.js audit --compact --path ../your-project
 ```
 
-确认 `<CODEX_HOME>/skills/bootstrap-agent-friendly-project/SKILL.md` 已存在，然后在新的或刚完成 scaffold 的代码项目中发起一个**新的 Codex 任务**。Skill 在任务上下文建立时被发现，根据请求和仓库状态触发，不通过 shell 命令调用，也不会安装 hook 或启动持久进程。
-
-Skill 只能创建或更新根 `AGENTS.md` 中的以下标记块：
-
-```text
-<!-- agent-friendly-bootstrap:start -->
-...
-<!-- agent-friendly-bootstrap:end -->
-```
-
-它只记录已确认的事实。未知命令、入口、技术选择和路径继续保持未知。标记块之外的内容归用户所有；如果标记冲突或不完整，Skill 会报告冲突，不会重写文件。
-
-当项目已有真实可运行入口和至少一个确定性验证命令时，标记块进入 settled 状态，随后由正常的项目指令接管。settled 的 JS/TS 项目可能收到一次安静的 CLI 移交建议；不属于当前 CLI 支持范围的项目不会收到该建议。
-
-## 将成熟中的 JS/TS 仓库移交给 CLI
-
-要求：Node.js 20 或更高版本，以及使用 npm、pnpm、Yarn 或 Bun 的 JS/TS 仓库。
-
-安装最新 GitHub Release tarball：
+确认审计结果后，先预览初始化，不写入目标仓库：
 
 ```sh
-npm install --global https://github.com/zh3zhou/agent-ready/releases/latest/download/agent-ready.tgz
+node ./bin/agent-ready.js init --preview --profile minimal --adapters agents --path ../your-project
 ```
 
-如果仓库已经有根 `AGENTS.md`，初始化时保留其所有权：
+如果预览正确：
 
 ```sh
-agent-ready scan --path .
-agent-ready init --preserve-agents --path .
-agent-ready doctor --path .
-agent-ready check --path .
+node ./bin/agent-ready.js init --profile minimal --adapters agents --path ../your-project
+node ./bin/agent-ready.js check --path ../your-project
 ```
 
-`--preserve-agents` 要求根 `AGENTS.md` 已存在且是普通文件，不能与 `--force` 同时使用，并保持该文件字节级不变。生成的契约会把它记录为 user-owned；后续 `generate` 只更新受管理的其他适配器，不会覆盖用户拥有的根文件。
+预览会列出准备创建、更新、删除和保留的文件，事实来源，被省略的未知项，行数、字节数、重复规则和 minimal 预算结果。
 
-如果仓库还没有 `AGENTS.md`，使用普通初始化：
+## 已经实现
+
+- 使用 `confirmed`、`conflicted`、`unknown` 的事实审计。
+- text、Markdown、compact 和 JSON 输出。
+- `minimal` 与 `complete` 生成配置。
+- 选择性 adapter，不默认生成全部上下文格式。
+- 零写入初始化预览。
+- 50 行、3 KB 的 managed minimal 预算。
+- 只生成有证据支持的命令；未知包管理器继续保持 unknown。
+- 保留用户拥有的 `AGENTS.md`。
+- managed 文件所有权标记和来源 checksum。
+- package scripts、lockfile、CI、路径规则和生成契约漂移检测。
+- 不依赖在线 Agent 服务的 CLI 与 Node.js API。
+
+## minimal 会生成什么
+
+managed minimal `AGENTS.md` 只包含：
+
+- 已确认的入口和仓库原生命令；
+- 由项目 scripts 支持的必需验证；
+- generated、readonly 和 sensitive 路径边界；
+- 已经存在于项目契约中的特定禁止事项。
+
+它不会加入通用编程建议、项目宣传、大段架构总结、猜测命令或重复规则。
+
+## 保留已有 AGENTS.md
 
 ```sh
-agent-ready init --path .
+node ./bin/agent-ready.js init --preview --preserve-agents --profile minimal --adapters agents --path ../your-project
+node ./bin/agent-ready.js init --preserve-agents --profile minimal --adapters agents --path ../your-project
 ```
 
-核心命令：
+`--preserve-agents` 要求根目录已有普通 `AGENTS.md`，不能和 `--force` 同时使用，并保证该文件逐字节不变。后续生成只更新由 `agent-ready` 管理的文件。
 
-| 命令 | 用途 |
-| --- | --- |
-| `agent-ready scan --json` | 只读检查探测到的仓库证据。 |
-| `agent-ready init` | 创建 `agent.project.yaml` 和受管理的 Agent 适配器。 |
-| `agent-ready generate` | 根据契约重新生成受管理的适配器。 |
-| `agent-ready doctor` | 诊断缺失或陈旧的仓库指引。 |
-| `agent-ready optimize --plan` | 生成只读优化计划。 |
-| `agent-ready check` | 运行本地就绪度与验证门禁。 |
+## complete 与多 adapter
 
-CLI 不依赖在线 Agent 也可以使用；GitHub 和 CI 集成都不是必需条件。
+只有确实需要详细文档或多个 Agent adapter 时再使用：
+
+```sh
+node ./bin/agent-ready.js init --profile complete --adapters agents,claude,gemini,copilot,cline,aider --path ../your-project
+```
+
+新的 CLI 路径默认使用 `minimal + agents`。为了兼容旧 API，`initProject(root)` 在没有传入 profile 时仍然默认使用 `complete`。
 
 ## Node.js API
 
-包根入口只公开核心的初始化与重新生成操作：
-
 ```js
-import { generateProject, initProject } from "agent-ready";
+import {
+  auditRepository,
+  generateProject,
+  initProject,
+  planProjectInitialization
+} from "./src/index.js";
 
-await initProject(process.cwd(), { preserveAgents: true });
+const audit = await auditRepository({ root: process.cwd() });
+const preview = await planProjectInitialization({
+  root: process.cwd(),
+  profile: "minimal",
+  adapters: ["agents"]
+});
+
+await initProject({
+  root: process.cwd(),
+  profile: "minimal",
+  adapters: ["agents"]
+});
 await generateProject(process.cwd());
 ```
 
-`preserveAgents: true` 与 CLI 参数具有相同的前置条件和所有权行为。`initProject` 返回 `{ project, scan }`；`generateProject` 在重新生成受管适配器后返回已加载的项目契约。
+推荐对象式调用；兼容的 `(root, options)` 签名继续保留。
 
-## Release 与可复现安装
+## 当前限制
 
-GitHub Releases 是 v0.5 唯一分发渠道。包继续标记为 `private`，避免意外发布到 npm。
+- 成熟仓库的证据提取目前只面向 JavaScript 和 TypeScript。
+- Python 契约提取计划放在 v0.7，目前还不是已支持能力。
+- CLI 不替用户决定产品目标、架构、框架或依赖。
+- 正确的工作契约不能保证代码正确或 Agent 一定完成任务。
+- Runtime 和 evaluation lab 是显式高级入口；普通 audit、init、generate 和 check 不会运行在线 Agent。
+- v0.6 还没有 npm 包、GitHub tag 或 GitHub Release。
 
-前面的 `latest` URL 是便于使用的移动别名。可复现安装应使用固定的 v0.5.0 资产：
+## 与评分型工具的差异
 
-```text
-https://github.com/zh3zhou/agent-ready/releases/download/v0.5.0/agent-ready-0.5.0.tgz
-https://github.com/zh3zhou/agent-ready/releases/download/v0.5.0/bootstrap-agent-friendly-project-0.5.0.zip
-```
+相邻工具通常强调语言覆盖、检查数量、成熟度分数、可视化报告或自动修复。`agent-ready` 正在验证一个更窄的方向：
 
-每个资产旁边都有 `.sha256` 文件。资产跨越信任边界时，请先校验再安装。
+- 将事实区分为 confirmed、conflicted 和 unknown；
+- 生成条款能够追溯到仓库证据；
+- 缺失命令不会根据惯例被猜出来；
+- 默认契约有严格上下文预算；
+- 生成后继续检查所有权和漂移；
+- 价值主张最终需要真实 Agent 任务验证，而不是从 readiness 分数推断。
 
-## 本项目不作出的承诺
+这只是产品设计差异，不是“更好”的证据。参见[相邻工具证据矩阵](./docs/research/competitor-comparison.md)。
 
-- 不替用户决定产品目标、目标用户、功能、优先级、语言、框架或架构。
-- 不保证代码更好、幻觉更少或程序必然正确。
-- 仓库内附带的 repository fixtures 是用于确定性行为和回归检查的本地合成测试案例。带 provenance 的 trace fixtures 还包含已脱敏的模拟、审查和少量本地 Agent 运行；它们不是公共 benchmark 证据。
-- 可选的评估实验室是内部证据工具，其结果不能脱离记录过的 fixtures 和运行条件泛化。
+## 欢迎反馈
 
-## 可选 Runtime 与评估实验室
+如果发现以下问题，请提交 [GitHub issue](https://github.com/zh3zhou/agent-ready/issues)：
 
-有明确需求时，仍可显式使用有边界的 Agent Runtime 和评估实验室：
+- confirmed 事实错误；
+- 应该发现但遗漏的仓库冲突；
+- 没有证据支持却被生成的命令；
+- `init --preview` 意外写入仓库；
+- `check` 应发现但漏掉的漂移；
+- minimal 契约仍然过长或缺少关键边界。
 
-```sh
-agent-ready runtime help
-agent-ready lab help
-```
+请尽量附上 commit、Node.js 版本、命令、脱敏输出和最小复现。不要在公开 issue 中粘贴私有仓库内容或凭据。
 
-Runtime 使用声明式任务契约、隔离 workspace、验证以及 apply 前的明确批准。普通的 scan、init、generate 或 check 不会激活 Runtime。
+## 研究与声明边界
+
+相关论文支持继续研究“最小、相关、经过验证的上下文”，但没有证明 `agent-ready` 已经有效。项目设计了竞品人工 worksheet 和正式 36 次 Agent Pilot，但它们尚未完成，并且保存在公开源码历史之外。在这些门槛完成前：
+
+- 不允许给竞品排名；
+- 不声称任务成功率或成本得到改善；
+- 合成 fixtures 只是回归测试，不是公开 benchmark 证据；
+- 已规划但未运行的协议不能当作实验结果。
+
+公开背景材料：
+
+- [文献角色与产品推论](./docs/research/literature-and-design.md)；
+- [相邻工具证据矩阵](./docs/research/competitor-comparison.md)；
+- [Chalk 审计到契约记录](./docs/research/chalk-demo-transcript.md)；
+- [Development Preview 状态](./docs/research/development-preview-status.md)；
+- [Python v0.7 边界](./docs/research/python-v0.7-roadmap.md)。
+
+## 路线图
+
+1. 收集早期用户对事实错误、冲突遗漏、写入安全和漂移检测的反馈。
+2. 完成 24 项人工比较评审。
+3. 冻结隔离执行环境并运行描述性的 36 次 Pilot。
+4. 根据证据决定是否发布稳定 v0.6 和 npm 包。
+5. 为 v0.7 单独开发和验证 Python adapter。
 
 ## 开发验证
 
@@ -165,17 +203,12 @@ Runtime 使用声明式任务契约、隔离 workspace、验证以及 apply 前�
 npm ci
 npm test
 npm run lint
-npm run verify
-npm run eval:dry
 npm run check
+npm run verify
 npm run public:check
 npm run skill:check
 npm run pack:check
 npm run deploy:check
 ```
 
-`npm run deploy:check` 会构建两种发布资产，将它们安装到隔离的临时 Codex/npm 位置，实际调用安装后的 CLI，并在保留用户自有 `AGENTS.md` 的前提下初始化和检查一个临时项目。`npm run release:build` 会在本地把发布资产生成到 `dist/release/`。推送 `v*` tag 后，工作流运行相同检查并创建 GitHub Release；它绝不会发布到 npm。
-
-## 许可证
-
-[MIT](./LICENSE)
+安全报告：[SECURITY.md](./SECURITY.md)。许可证：[MIT](./LICENSE)。

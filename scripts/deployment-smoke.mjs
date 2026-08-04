@@ -52,7 +52,7 @@ try {
     ? path.join(npmPrefix, "agent-ready.cmd")
     : path.join(npmPrefix, "bin", "agent-ready");
   assert.equal(existsSync(linkedBin), true, "globally installed agent-ready command is missing");
-  assert.match(runInstalledCommand(linkedBin, ["--help"], temporaryRoot), /agent-ready scan/);
+  assert.match(runInstalledCommand(linkedBin, ["--help"], temporaryRoot), /agent-ready audit/);
 
   const target = path.join(temporaryRoot, "user-project");
   await mkdir(target, { recursive: true });
@@ -72,12 +72,16 @@ try {
 
   const scan = runCli(installedBin, target, ["scan", "--json", "--path", target]);
   assert.equal(scan.packageJson.name, "agent-ready-deployment-target");
+  const audit = runCli(installedBin, target, ["audit", "--format", "json", "--path", target]);
+  assert.equal(audit.kind, "agent-ready-repository-audit");
   runCli(installedBin, target, ["init", "--preserve-agents", "--path", target]);
   const contract = JSON.parse(await readFile(path.join(target, "agent.project.yaml"), "utf8"));
   assert.equal(contract.agentSupport.agentsOwnership, "user");
+  assert.equal(contract.agentSupport.profile, "minimal");
+  assert.deepEqual(contract.agentSupport.adapters, ["agents"]);
   assert.equal(await readFile(path.join(target, "AGENTS.md"), "utf8"), userAgents);
-  assert.equal(existsSync(path.join(target, "CLAUDE.md")), true);
-  assert.equal(existsSync(path.join(target, "docs", "agent", "commands.md")), true);
+  assert.equal(existsSync(path.join(target, "CLAUDE.md")), false);
+  assert.equal(existsSync(path.join(target, "docs", "agent", "commands.md")), false);
   const doctor = runCli(installedBin, target, ["doctor", "--json", "--path", target]);
   assert.equal(doctor.summary.errors, 0);
   const check = runCli(installedBin, target, ["check", "--json", "--path", target]);

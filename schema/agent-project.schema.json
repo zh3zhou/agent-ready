@@ -13,7 +13,15 @@
         "name": { "type": "string" },
         "type": { "type": "string" },
         "summary": { "type": "string" },
-        "primaryLanguage": { "type": "string" }
+        "primaryLanguage": { "type": "string" },
+        "entrypoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!\\s)(?!.*\\s$)(?![A-Za-z]:[/\\\\])(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))[^`\\u0000-\\u001F\\u007F]+$"
+          }
+        }
       }
     },
     "environment": {
@@ -82,6 +90,7 @@
       "properties": {
         "defaultMode": { "type": "string", "minLength": 1 },
         "agentsOwnership": { "enum": ["managed", "user"], "default": "managed" },
+        "profile": { "enum": ["minimal", "complete"], "default": "complete" },
         "adapters": {
           "type": "array",
           "uniqueItems": true,

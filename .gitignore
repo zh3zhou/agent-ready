@@ -11,6 +11,8 @@ coverage/
 .agent/evals/fixtures/
 .agent/evals/live/
 .agent/evals/traces/
+.agent/evals/studies/
+.agent/evals/tools/
 .agent/product-pilot/
 .agent/runtime/runs/
 .agent/runtime/workspaces/
